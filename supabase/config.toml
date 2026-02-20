@@ -1,0 +1,4 @@
+project_id = "wrqrergvcabxpabiglrd"
+
+[functions.cleanup-expired-greetings]
+verify_jwt = false

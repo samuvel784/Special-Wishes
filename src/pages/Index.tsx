@@ -1,0 +1,339 @@
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/lib/supabaseClient";
+import { useEffect, useState, useRef } from "react";
+import { Heart, Sparkles, Gift, ArrowRight, Mail, Coins } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import OccasionCard from "@/components/OccasionCard";
+import CreateGreetingForm from "@/components/CreateGreetingForm";
+import { occasions, Occasion } from "@/types/greeting";
+
+const Index = () => {
+  const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
+  const navigate = useNavigate();
+  const [user, setUser] = useState<any>(null);
+  const [userTokens, setUserTokens] = useState<number>(0);
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const profileChannelRef = useRef<any>(null);
+
+  // =========================
+  // FETCH USER TOKENS
+  // =========================
+  const fetchUserTokens = async (userId: string) => {
+    if (!userId) return;
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("tokens")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Token fetch error:", error.message);
+      return;
+    }
+
+    if (!data) {
+      const { error: insertError } = await supabase
+        .from("profiles")
+        .insert({ id: userId, tokens: 0 });
+
+      if (insertError) {
+        console.error("Profile creation error:", insertError.message);
+        return;
+      }
+
+      setUserTokens(0);
+      return;
+    }
+
+    setUserTokens(data.tokens ?? 0);
+  };
+
+  // =========================
+  // AUTH + REALTIME TOKENS
+  // =========================
+  useEffect(() => {
+    let isMounted = true;
+
+    const setupUser = async (currentUser: any) => {
+      if (!isMounted) return;
+
+      setUser(currentUser);
+
+      // Remove old channel if exists
+      if (profileChannelRef.current) {
+        await supabase.removeChannel(profileChannelRef.current);
+        profileChannelRef.current = null;
+      }
+
+      if (!currentUser) {
+        setUserTokens(0);
+        return;
+      }
+
+      await fetchUserTokens(currentUser.id);
+
+      // Subscribe ONLY to this user's profile
+      const channel = supabase
+        .channel(`profile-${currentUser.id}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "profiles",
+            filter: `id=eq.${currentUser.id}`,
+          },
+          (payload) => {
+            if (payload?.new?.tokens !== undefined) {
+              setUserTokens(payload.new.tokens ?? 0);
+            }
+          }
+        )
+        .subscribe();
+
+      profileChannelRef.current = channel;
+    };
+
+    // Initial session check
+    supabase.auth.getSession().then(({ data }) => {
+      setupUser(data.session?.user ?? null);
+    });
+
+    // Auth state listener
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      async (_event, session) => {
+        setupUser(session?.user ?? null);
+      }
+    );
+
+    return () => {
+      isMounted = false;
+      authListener.subscription.unsubscribe();
+      if (profileChannelRef.current) {
+        supabase.removeChannel(profileChannelRef.current);
+      }
+    };
+  }, []);
+
+  // =========================
+  // CLICK OUTSIDE MENU
+  // =========================
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+
+    if (open) document.addEventListener("click", handleClickOutside);
+    return () => document.removeEventListener("click", handleClickOutside);
+  }, [open]);
+
+  // =========================
+  // LOGOUT FIXED
+  // =========================
+  const logout = async () => {
+    setOpen(false);
+
+    if (profileChannelRef.current) {
+      await supabase.removeChannel(profileChannelRef.current);
+      profileChannelRef.current = null;
+    }
+
+    await supabase.auth.signOut();
+
+    setUser(null);
+    setUserTokens(0);
+
+    navigate("/");
+  };
+
+  // =========================
+  // CREATE GREETING FLOW
+  // =========================
+  if (selectedOccasion) {
+    return (
+      <CreateGreetingForm
+        occasion={selectedOccasion}
+        onBack={() => setSelectedOccasion(null)}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 overflow-hidden">
+      
+      {/* Decorative background elements */}
+      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-20 left-10 text-6xl opacity-10 animate-float">💌</div>
+        <div className="absolute top-40 right-20 text-5xl opacity-10 animate-float-delayed">✨</div>
+        <div className="absolute bottom-40 left-20 text-5xl opacity-10 animate-float">💖</div>
+        <div className="absolute bottom-20 right-10 text-6xl opacity-10 animate-float-delayed">🎁</div>
+      </div>
+
+      {/* TOP-RIGHT AUTH & TOKEN UI */}
+      <div className="fixed top-4 right-4 z-50 flex items-center gap-3">
+        {!user ? (
+          <button
+            onClick={() => navigate("/google-auth")}
+            className="px-6 py-2 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
+          >
+           Sign Up
+          </button>
+        ) : (
+          <div className="flex items-center gap-2">
+            <div 
+              onClick={() => navigate("/premium")}
+              className="flex items-center gap-2 bg-white/80 backdrop-blur-md border border-gold/30 px-3 py-1.5 rounded-full shadow-sm cursor-pointer hover:bg-gold/10 transition-colors"
+            >
+              <Coins className="w-4 h-4 text-amber-500" fill="currentColor" />
+              <span className="text-sm font-bold text-gray-700">{userTokens} Tokens</span>
+            </div>
+
+            <div className="relative" ref={menuRef}>
+              <img
+                src={user?.user_metadata?.avatar_url || "https://ui-avatars.com/api/?name=User&background=random"}
+                alt="Profile"
+                referrerPolicy="no-referrer"
+                onClick={() => setOpen((v) => !v)}
+                className="w-10 h-10 rounded-full cursor-pointer border-2 border-primary object-cover hover:ring-4 ring-primary/20 transition-all"
+              />
+
+              {open && (
+                <div className="absolute right-0 mt-3 w-40 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
+                  <div className="px-4 py-2 border-b border-gray-50 bg-gray-50/50">
+                    <p className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Account</p>
+                  </div>
+                  <button
+                    onClick={() => { navigate("/premium"); setOpen(false); }}
+                    className="w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-rose-50 text-left flex items-center gap-2"
+                  >
+                    <Sparkles className="w-4 h-4 text-rose-400" /> Buy Tokens
+                  </button>
+                  <button
+                    onClick={logout}
+                    className="w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left border-t border-gray-50"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Hero Section */}
+      <section className="relative pt-8 sm:pt-12 pb-8 sm:pb-10 px-3 sm:px-4">
+        <div className="max-w-4xl mx-auto text-center">
+          <div className="flex justify-center mb-6 sm:mb-8 animate-scale-in">
+            <div className="relative">
+              <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary via-coral to-rose-gold flex items-center justify-center shadow-2xl animate-float">
+                <Mail className="w-15 h-15 sm:w-14 sm:h-14 text-white"  />
+              </div>
+              <div className="absolute -top-3 -right-2 sm:-top-3 sm:-right-3 w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-gold to-amber-500 flex items-center justify-center shadow-lg animate-sparkle">
+                <Sparkles className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white" fill="white" />
+              </div>
+              <div className="absolute -bottom-1 -left-1 sm:-bottom-2 sm:-left-2 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-rose-gold to-primary flex items-center justify-center shadow-lg animate-heart-beat">
+                <Heart className="w-3 h-3 sm:w-4 sm:h-4 text-white" fill="white" />
+              </div>
+            </div>
+          </div>
+
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-display font-bold mb-3 sm:mb-4 animate-fade-up">
+            <span className="text-gradient">Special</span>
+            <span className="text-foreground"> Wishes</span>
+          </h1>
+
+          <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto mb-4 sm:mb-6 animate-fade-up font-display px-2" style={{ animationDelay: '100ms' }}>
+            Express emotions through <span className="text-primary">music</span>, <span className="text-coral">animation</span> & <span className="text-gold">storytelling</span>
+          </p>
+
+          <p className="text-sm sm:text-base md:text-lg text-muted-foreground/80 max-w-xl mx-auto mb-8 sm:mb-10 animate-fade-up px-4" style={{ animationDelay: '150ms' }}>
+            Create magical interactive greetings with 2D envelope animations, 
+            beautiful photo slideshows, and heartfelt messages for your loved ones
+          </p>
+
+          <div className="flex items-center justify-center gap-2 sm:gap-3 text-primary animate-fade-up" style={{ animationDelay: '200ms' }}>
+            <Heart className="w-4 h-4 sm:w-5 sm:h-5 animate-heart-beat" />
+            <span className="font-medium text-base sm:text-lg">Choose an occasion to begin</span>
+            <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 animate-bounce-x" />
+          </div>
+        </div>
+      </section>
+
+      {/* Occasions Grid */}
+      <section className="relative px-3 sm:px-4 pb-12 sm:pb-16">
+        <div className="max-w-6xl mx-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+            {occasions.map((occasion, index) => (
+              <OccasionCard
+                key={occasion.id}
+                occasion={occasion}
+                index={index}
+                onClick={() => {
+                  // ✅ REMOVED RESTRICTIONS: Users can now proceed freely
+                  setSelectedOccasion(occasion);
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="relative px-3 sm:px-4 pb-12 sm:pb-16">
+        <div className="max-w-5xl mx-auto">
+          <div className="glass-card rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-12">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-center text-foreground mb-6 sm:mb-10">
+              Create <span className="text-gradient">Magical</span> Moments
+            </h2>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 md:gap-8">
+              {[
+                { icon: '✉️', title: '3D Envelope', description: 'Interactive envelope with stunning open animation' },
+                { icon: '🎵', title: 'Background Music', description: 'Auto-plays with smooth fade effects' },
+                { icon: '🖼️', title: 'Ken Burns Slideshow', description: 'Cinematic photo transitions with zoom' },
+                { icon: '💌', title: 'Animated Letters', description: 'Messages that slide and glow beautifully' }
+              ].map((feature, index) => (
+                <div key={index} className="text-center group animate-fade-up" style={{ animationDelay: `${index * 100}ms` }}>
+                  <div className="text-3xl sm:text-4xl md:text-5xl mb-2 sm:mb-4 group-hover:scale-125 transition-transform duration-300 group-hover:animate-float">{feature.icon}</div>
+                  <h3 className="text-sm sm:text-base md:text-lg font-display font-semibold text-foreground mb-1 sm:mb-2">{feature.title}</h3>
+                  <p className="text-muted-foreground text-xs sm:text-sm hidden sm:block">{feature.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-background border-t border-border px-4 py-10">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
+            <a href="/" className="font-semibold text-primary hover:underline">Home</a>
+            <a href="/about" className="font-semibold text-primary hover:underline">About Us</a>
+            <a href="/contact" className="font-semibold text-primary hover:underline">Contact Us</a>
+            <a href="/terms" className="font-semibold text-primary hover:underline">Terms & Conditions</a>
+            <a href="/privacy" className="font-semibold text-primary hover:underline">Privacy Policy</a>
+            <a href="/information" className="font-semibold text-primary hover:underline">Information</a>
+            <a href="/premium" className="font-semibold text-primary hover:underline">Premium Plan</a>
+          </div>
+          <div className="my-6 border-t border-border" />
+          <div className="text-center">
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              <Heart className="inline w-4 h-4 text-primary animate-heart-beat" fill="currentColor" />{" "}
+              Built by Samuvel to Express Feelings
+            </p>
+            <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground/60">
+              © {new Date().getFullYear()} Special Wishes. All rights reserved.
+            </p>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+};
+
+export default Index;

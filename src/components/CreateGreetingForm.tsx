@@ -1,0 +1,692 @@
+import { useState, useEffect } from 'react';
+import { Upload, Music, X, Plus, Trash2, Copy, Check, ArrowLeft, Calendar, Lock, Send, ImageIcon } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { format } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+import { toast } from 'sonner';
+import { supabase } from '@/lib/supabaseClient';
+import { Occasion, GreetingData } from '@/types/greeting';
+import { cn } from '@/lib/utils';
+
+interface CreateGreetingFormProps {
+  occasion: Occasion;
+  onBack: () => void;
+}
+
+// Generate a short unique code
+const generateShortCode = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+};
+
+const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<any>(null);
+  const [formData, setFormData] = useState({
+    title: `Happy ${occasion.name}!`,
+    recipientName: '',
+    senderName: '',
+    password: '',
+  });
+
+  const [messages, setMessages] = useState<string[]>(['']);
+  const [images, setImages] = useState<File[]>([]);
+  const [imagePreview, setImagePreview] = useState<string[]>([]);
+  const [musicFile, setMusicFile] = useState<File | null>(null);
+  const [expiresAt, setExpiresAt] = useState<Date | undefined>(undefined);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // Authenticate user on mount
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data?.user ?? null);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        setUser(session?.user ?? null);
+      }
+    );
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // ===== IMAGE HANDLERS =====
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files) return;
+
+    if (images.length + files.length > 5) {
+      toast.error('Maximum 5 images allowed');
+      return;
+    }
+
+    const newFiles = Array.from(files);
+    setImages(prev => [...prev, ...newFiles]);
+
+    newFiles.forEach(file => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(prev => [...prev, reader.result as string]);
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeImage = (index: number) => {
+    setImages(prev => prev.filter((_, i) => i !== index));
+    setImagePreview(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // ===== MUSIC HANDLERS =====
+  const handleMusicUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('audio/')) {
+      toast.error('Please upload an audio file');
+      return;
+    }
+
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Music file must be less than 10MB');
+      return;
+    }
+
+    setMusicFile(file);
+    toast.success('Music file added!');
+  };
+
+  const removeMusicFile = () => setMusicFile(null);
+
+  // ===== MESSAGE HANDLERS =====
+  const addMessage = () => {
+    if (messages.length >= 5) {
+      toast.error('Maximum 5 message boxes allowed');
+      return;
+    }
+    setMessages(prev => [...prev, '']);
+  };
+
+  const removeMessage = (index: number) => {
+    if (messages.length <= 1) {
+      toast.error('At least one message is required');
+      return;
+    }
+    setMessages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateMessage = (index: number, value: string) => {
+    setMessages(prev => prev.map((m, i) => (i === index ? value : m)));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+
+  // ===== VALIDATIONS =====
+  if (!expiresAt) {
+    toast.error('Please select an expiry date');
+    return;
+  }
+
+  if (images.length === 0) {
+    toast.error('Please upload at least one image');
+    return;
+  }
+
+  if (!formData.recipientName || !formData.senderName) {
+    toast.error('Please fill in all required fields');
+    return;
+  }
+
+  const filteredMessages = messages.filter(msg => msg.trim() !== '');
+  if (filteredMessages.length === 0) {
+    toast.error('Please add at least one message');
+    return;
+  }
+
+  if (!user) {
+    toast.error('Please sign in to create a greeting');
+    navigate('/google-auth');
+    return;
+  }
+
+  setIsSubmitting(true);
+
+  try {
+    // 🔹 1️⃣ Fetch latest tokens from DB (avoid stale UI state)
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('tokens')
+      .eq('id', user.id)
+      .maybeSingle()
+
+
+    if (profileError) throw profileError;
+
+    const currentTokens = profile?.tokens ?? 0;
+
+    if (currentTokens < 100) {
+      toast.error('Insufficient tokens! Please buy more.');
+      navigate('/premium');
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 🔹 2️⃣ Deduct tokens securely using correct RPC parameter names
+    const { data: success, error: deductError } = await supabase.rpc(
+      'deduct_tokens_secure',
+      {
+        p_user_id: user.id,
+        p_amount: 100
+      }
+    );
+
+    if (deductError || !success) {
+      toast.error('Token deduction failed.');
+      setIsSubmitting(false);
+      return;
+    }
+
+    // 🔹 3️⃣ Continue greeting creation
+    const shortCode = generateShortCode();
+
+    const baseUrl =
+      import.meta.env.PROD && import.meta.env.VITE_APP_URL
+        ? import.meta.env.VITE_APP_URL
+        : window.location.origin;
+
+    const shareLink = `${baseUrl}/g/${shortCode}`;
+
+    // ===== UPLOAD IMAGES =====
+    const uploadedImageUrls: string[] = [];
+
+    for (const file of images) {
+      const filePath = `${shortCode}/${Date.now()}-${file.name}`;
+
+      const { error } = await supabase.storage
+        .from('greeting-images')
+        .upload(filePath, file);
+
+      if (error) throw error;
+
+      const { data } = supabase.storage
+        .from('greeting-images')
+        .getPublicUrl(filePath);
+
+      uploadedImageUrls.push(data.publicUrl);
+    }
+
+    // ===== UPLOAD MUSIC =====
+    let musicUrl: string | null = null;
+
+    if (musicFile) {
+      const musicPath = `${shortCode}/music-${Date.now()}-${musicFile.name}`;
+
+      const { error } = await supabase.storage
+        .from('greeting-music')
+        .upload(musicPath, musicFile);
+
+      if (error) throw error;
+
+      const { data } = supabase.storage
+        .from('greeting-music')
+        .getPublicUrl(musicPath);
+
+      musicUrl = data.publicUrl;
+    }
+
+    // ===== DATABASE INSERT =====
+    const { error: dbError } = await supabase.from('greetings').insert({
+      user_id: user.id,
+      short_code: shortCode,
+      occasion: occasion.id,
+      title: formData.title,
+      recipient_name: formData.recipientName,
+      sender_name: formData.senderName,
+      messages: filteredMessages,
+      images: uploadedImageUrls,
+      music_url: musicUrl,
+      password: formData.password || null,
+      expires_at: expiresAt.toISOString(),
+      share_link: shareLink,
+      is_premium: false,
+    });
+
+    if (dbError) throw dbError;
+
+    const greetingData: GreetingData = {
+      id: shortCode,
+      occasion: occasion.id,
+      title: formData.title,
+      recipientName: formData.recipientName,
+      senderName: formData.senderName,
+      messages: filteredMessages,
+      images: uploadedImageUrls,
+      musicUrl: musicUrl || undefined,
+      password: formData.password || undefined,
+      createdAt: new Date(),
+    };
+
+    localStorage.setItem(`greeting-${shortCode}`, JSON.stringify(greetingData));
+
+    setGeneratedLink(shareLink);
+    toast.success('Greeting created successfully!');
+  } catch (err: any) {
+    console.error(err);
+    toast.error(err?.message || 'Failed to create greeting');
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
+
+// ===== COPY LINK =====
+const handleCopyLink = async () => {
+  if (!generatedLink) return;
+  await navigator.clipboard.writeText(generatedLink);
+  setCopied(true);
+  setTimeout(() => setCopied(false), 2000);
+};
+
+// Show generated link UI after successful creation
+if (generatedLink) {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-6 px-3 sm:py-8 sm:px-4 flex items-center justify-center">
+      <div className="max-w-md w-full glass-card rounded-2xl p-5 sm:p-8 text-center space-y-5 sm:space-y-6 animate-fade-up">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-gradient-to-br from-primary to-coral rounded-full flex items-center justify-center">
+          <Check className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+        </div>
+        
+        <div>
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
+            Your Greeting is Ready! 🎉
+          </h2>
+          <p className="text-sm sm:text-base text-muted-foreground">
+            Share this unique link with your loved one
+          </p>
+        </div>
+
+        <div className="bg-muted/50 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <Input
+            value={generatedLink}
+            readOnly
+            className="flex-1 bg-transparent border-0 text-center font-mono text-xs sm:text-sm"
+          />
+          <Button
+            onClick={handleCopyLink}
+            variant="gradient"
+            size="sm"
+            className="w-full sm:w-auto shrink-0"
+          >
+            {copied ? (
+              <span className="flex items-center gap-2">
+                <Check className="w-4 h-4" />
+                Copied!
+              </span>
+            ) : (
+              <span className="flex items-center gap-2">
+                <Copy className="w-4 h-4" />
+                Copy Link
+              </span>
+            )}
+          </Button>
+        </div>
+
+        <div className="text-sm text-muted-foreground">
+          <p>Expires on: {expiresAt && format(expiresAt, 'PPP')}</p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={onBack}
+          >
+            Create Another
+          </Button>
+          <Button
+            variant="gradient"
+            className="flex-1"
+            onClick={() => window.open(generatedLink, '_blank')}
+          >
+            Preview
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-4 px-3 sm:py-8 sm:px-4">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-8">
+          <Button variant="ghost" onClick={onBack} className="group shrink-0 px-2 sm:px-4">
+            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 sm:mr-2 group-hover:-translate-x-1 transition-transform" />
+            <span className="hidden sm:inline">Back</span>
+          </Button>
+          <div className="flex-1 text-center">
+            <span className="text-3xl sm:text-4xl">{occasion.icon}</span>
+            <h2 className="text-lg sm:text-2xl font-display font-bold text-foreground mt-1 sm:mt-2">
+              Create {occasion.name} Greeting
+            </h2>
+          </div>
+          <div className="w-10 sm:w-20" />
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+          {/* Title */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up">
+            <div>
+              <Label htmlFor="title" className="text-sm sm:text-base font-medium">
+                Greeting Title ✨
+              </Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                placeholder="Enter a beautiful title..."
+                className="mt-2 h-10 sm:h-12 text-base sm:text-lg"
+              />
+            </div>
+          </div>
+
+          {/* Names */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '100ms' }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              <div>
+                <Label htmlFor="senderName" className="text-sm sm:text-base font-medium">
+                  Your Name 💕 *
+                </Label>
+                <Input
+                  id="senderName"
+                  value={formData.senderName}
+                  onChange={(e) => setFormData(prev => ({ ...prev, senderName: e.target.value }))}
+                  placeholder="Your Name"
+                  className="mt-2 h-10 sm:h-11"
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="recipientName" className="text-sm sm:text-base font-medium">
+                  Recipient Name 💖 *
+                </Label>
+                <Input
+                  id="recipientName"
+                  value={formData.recipientName}
+                  onChange={(e) => setFormData(prev => ({ ...prev, recipientName: e.target.value }))}
+                  placeholder="Who is this for?"
+                  className="mt-2 h-10 sm:h-11"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '150ms' }}>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <Label className="text-sm sm:text-base font-medium">
+                Your Messages 💌 * (max 5)
+              </Label>
+              {messages.length < 5 && (
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={addMessage}
+                  className="text-primary hover:text-primary/80 text-xs sm:text-sm"
+                >
+                  <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                  Add
+                </Button>
+              )}
+            </div>
+            
+            <div className="space-y-3 sm:space-y-4">
+              {messages.map((msg, index) => (
+                <div key={index} className="relative group">
+                  <div className="flex items-start gap-2">
+                    <div className={cn(
+                      "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-medium",
+                      "bg-gradient-to-br from-primary to-coral text-white"
+                    )}>
+                      {index + 1}
+                    </div>
+                    <div className="flex-1">
+                      <Textarea
+                        value={msg}
+                        onChange={(e) => updateMessage(index, e.target.value)}
+                        placeholder={`Write your ${index === 0 ? 'heartfelt' : 'next'} message here...`}
+                        className="min-h-[80px] sm:min-h-[100px] resize-none text-sm sm:text-base"
+                      />
+                    </div>
+                    {messages.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => removeMessage(index)}
+                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive/80 p-1 sm:p-2"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Each message will animate separately with beautiful slide effects
+            </p>
+          </div>
+
+          {/* Images */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '200ms' }}>
+            <Label className="text-sm sm:text-base font-medium flex items-center gap-2">
+              <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+              Upload Images 📸 (max 5) *
+            </Label>
+            
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4">
+              {imagePreview.map((img, index) => (
+                <div key={index} className="relative aspect-square rounded-lg sm:rounded-xl overflow-hidden group shadow-lg">
+                  <img src={img} alt={`Upload ${index + 1}`} className="w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />
+                  <button
+                    type="button"
+                    onClick={() => removeImage(index)}
+                    className="absolute top-1 right-1 sm:top-2 sm:right-2 w-5 h-5 sm:w-7 sm:h-7 bg-destructive text-white rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-lg"
+                  >
+                    <X className="w-3 h-3 sm:w-4 sm:h-4" />
+                  </button>
+                  <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full bg-black/50 text-white text-[10px] sm:text-xs">
+                    {index + 1}
+                  </div>
+                </div>
+              ))}
+              
+              {images.length < 5 && (
+                <label className="aspect-square rounded-lg sm:rounded-xl border-2 border-dashed border-primary/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300 group p-2">
+                  <Upload className="w-5 h-5 sm:w-8 sm:h-8 text-muted-foreground mb-1 sm:mb-2 group-hover:text-primary transition-colors" />
+                  <span className="text-[10px] sm:text-sm text-muted-foreground group-hover:text-primary transition-colors text-center">Add Photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+            
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Images will be shown in a beautiful Ken Burns slideshow
+            </p>
+          </div>
+
+          {/* Music Upload */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '250ms' }}>
+            <Label className="text-sm sm:text-base font-medium flex items-center gap-2">
+              <Music className="w-4 h-4 sm:w-5 sm:h-5" />
+              Background Music 🎵
+            </Label>
+            
+            {musicFile ? (
+              <div className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-muted/50 rounded-lg sm:rounded-xl">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-primary to-coral rounded-full flex items-center justify-center shrink-0">
+                  <Music className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate text-sm sm:text-base">{musicFile.name}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    {(musicFile.size / (1024 * 1024)).toFixed(2)} MB
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={removeMusicFile}
+                  className="text-destructive hover:text-destructive/80 p-1 sm:p-2"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            ) : (
+              <label className="flex flex-col items-center justify-center p-5 sm:p-8 border-2 border-dashed border-primary/30 rounded-lg sm:rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300 group">
+                <Upload className="w-8 h-8 sm:w-10 sm:h-10 text-muted-foreground mb-2 sm:mb-3 group-hover:text-primary transition-colors" />
+                <span className="text-sm sm:text-base font-medium text-muted-foreground group-hover:text-primary transition-colors text-center">
+                  Upload Music File
+                </span>
+                <span className="text-xs sm:text-sm text-muted-foreground mt-1 text-center">
+                  MP3, WAV, OGG (max 10MB)
+                </span>
+                <input
+                  type="file"
+                  accept="audio/*"
+                  onChange={handleMusicUpload}
+                  className="hidden"
+                />
+              </label>
+            )}
+            
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Music starts automatically when the envelope opens!
+            </p>
+          </div>
+
+          {/* Expiry Date */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '300ms' }}>
+            <Label className="text-sm sm:text-base font-medium flex items-center gap-2">
+              <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
+              Expiry Date 📅 *
+            </Label>
+            
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal h-10 sm:h-12 text-sm sm:text-base",
+                    !expiresAt && "text-muted-foreground"
+                  )}
+                >
+                  <Calendar className="mr-2 h-4 w-4 shrink-0" />
+                  <span className="truncate">
+                    {expiresAt ? format(expiresAt, "PPP") : "Select expiry date"}
+                  </span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <CalendarComponent
+                  mode="single"
+                  selected={expiresAt}
+                  onSelect={setExpiresAt}
+                  disabled={(date) => date < new Date()}
+                  initialFocus
+                  className="p-3 pointer-events-auto"
+                />
+              </PopoverContent>
+            </Popover>
+            
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              The greeting link will no longer work after this date
+            </p>
+          </div>
+
+          {/* Password Protection */}
+          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '350ms' }}>
+            <Label htmlFor="password" className="text-sm sm:text-base font-medium flex items-center gap-2">
+              <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
+              Password Protection 🔐 (optional)
+            </Label>
+            <Input
+              id="password"
+              type="password"
+              value={formData.password}
+              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
+              placeholder="Set a password for privacy"
+              className="mt-2 h-10 sm:h-11"
+            />
+            <p className="text-xs sm:text-sm text-muted-foreground">
+              Only people with the password can view your greeting
+            </p>
+          </div>
+
+          
+
+          {/* Submit Button - Fixed for mobile visibility */}
+          <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background to-transparent pt-4 pb-6 -mx-3 px-3 sm:mx-0 sm:px-0 sm:relative sm:pt-0 sm:pb-0 sm:bg-transparent">
+            <Button
+              type="submit"
+              variant="gradient"
+              size="xl"
+              className="w-full animate-fade-up shadow-xl text-base sm:text-lg py-4 sm:py-6"
+              style={{ animationDelay: '400ms' }}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>Creating Magic...</span>
+                </span>
+              ) : (
+                <span className="flex items-center justify-center gap-2">
+                  <Send className="w-4 h-4 sm:w-5 sm:h-5" />
+                  <span>Generate Shareable Link</span>
+                </span>
+              )}
+            </Button>
+          </div>
+        </form>
+
+        {/* Footer */}
+        <footer className="mt-8 pt-6 border-t border-border/30 text-center text-xs sm:text-sm text-muted-foreground">
+          <p>© 2026 Samuvel. All rights reserved.</p>
+          <p className="mt-1">This website <span className="font-medium text-foreground/70">[Special Wishes]</span> and its content are owned by Samuvel.</p>
+        </footer>
+      </div>
+    </div>
+  );
+};
+
+export default CreateGreetingForm;

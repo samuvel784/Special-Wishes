@@ -1,0 +1,342 @@
+/* =====================================================
+   ADVANCED ANIMATED BACKGROUND - CSS ANIMATIONS
+   Beautiful, smooth, cinematic effects
+   ===================================================== */
+
+/* =====================================================
+   FALLING STARS - Diagonal movement (Up-right to Down-left)
+   ===================================================== */
+@keyframes star-fall {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(
+      calc(var(--end-x) - 100%),
+      calc(var(--end-y) + 100%)
+    );
+    opacity: 0;
+  }
+}
+
+.animate-star-fall {
+  animation: star-fall 4s linear infinite;
+  will-change: transform, opacity;
+}
+
+/* =====================================================
+   TWINKLING STARS - Stationary with opacity changes
+   ===================================================== */
+@keyframes star-twinkle {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.8);
+  }
+  25% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  75% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+}
+
+.animate-star-twinkle {
+  animation: star-twinkle 3s ease-in-out infinite;
+}
+
+/* =====================================================
+   FLOATING HEARTS - Slow smooth movement
+   ===================================================== */
+@keyframes heart-float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(calc(var(--float-distance) * -0.5)) rotate(5deg) scale(1.05);
+  }
+  50% {
+    transform: translateY(calc(var(--float-distance) * -1)) rotate(-5deg) scale(1);
+  }
+  75% {
+    transform: translateY(calc(var(--float-distance) * -0.5)) rotate(3deg) scale(0.95);
+  }
+}
+
+.animate-heart-float {
+  animation: heart-float var(--rotation-speed, 10s) ease-in-out infinite;
+  will-change: transform;
+}
+
+/* =====================================================
+   CLOUD DRIFT - Slow horizontal movement
+   ===================================================== */
+@keyframes cloud-drift {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(100px, -50px);
+  }
+}
+
+.animate-cloud-drift {
+  animation: cloud-drift 30s ease-in-out infinite;
+}
+
+@keyframes cloud-drift-reverse {
+  0%, 100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-100px, 50px);
+  }
+}
+
+.animate-cloud-drift-reverse {
+  animation: cloud-drift-reverse 35s ease-in-out infinite;
+}
+
+/* =====================================================
+   PARTICLE DRIFT - Slow wandering movement
+   ===================================================== */
+@keyframes particle-drift {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0.3;
+  }
+  25% {
+    transform: translate(30px, -40px);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate(-20px, -80px);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(40px, -120px);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(0, -160px);
+    opacity: 0;
+  }
+}
+
+.animate-particle-drift {
+  animation: particle-drift 10s ease-in-out infinite;
+}
+
+/* =====================================================
+   SPARKLE BURST - Quick flash effect
+   ===================================================== */
+@keyframes sparkle-burst {
+  0%, 90%, 100% {
+    opacity: 0;
+    transform: scale(0) rotate(0deg);
+  }
+  5% {
+    opacity: 1;
+    transform: scale(1.5) rotate(45deg);
+  }
+  10% {
+    opacity: 0.8;
+    transform: scale(1.2) rotate(90deg);
+  }
+  15% {
+    opacity: 0;
+    transform: scale(0.5) rotate(135deg);
+  }
+}
+
+.animate-sparkle-burst {
+  animation: sparkle-burst 8s ease-in-out infinite;
+}
+
+/* =====================================================
+   GRADIENT FADE - Smooth color transitions
+   ===================================================== */
+@keyframes gradient-fade {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.animate-gradient-fade {
+  animation: gradient-fade 8s ease-in-out infinite;
+}
+
+/* =====================================================
+   GLOW PULSE - Breathing glow effect
+   ===================================================== */
+@keyframes glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 105, 180, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(255, 105, 180, 0.6);
+  }
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 3s ease-in-out infinite;
+}
+
+/* =====================================================
+   ROTATION - Slow continuous rotation
+   ===================================================== */
+@keyframes rotate-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-rotate-slow {
+  animation: rotate-slow 60s linear infinite;
+}
+
+/* =====================================================
+   SCALE PULSE - Breathing scale effect
+   ===================================================== */
+@keyframes scale-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+  }
+}
+
+.animate-scale-pulse {
+  animation: scale-pulse 4s ease-in-out infinite;
+}
+
+/* =====================================================
+   AURORA WAVE - Flowing aurora effect
+   ===================================================== */
+@keyframes aurora-wave {
+  0% {
+    transform: translateX(-100%) translateY(0) rotate(0deg);
+    opacity: 0;
+  }
+  50% {
+    transform: translateX(0%) translateY(-50px) rotate(5deg);
+    opacity: 0.5;
+  }
+  100% {
+    transform: translateX(100%) translateY(-100px) rotate(10deg);
+    opacity: 0;
+  }
+}
+
+.animate-aurora-wave {
+  animation: aurora-wave 15s ease-in-out infinite;
+}
+
+/* =====================================================
+   SHIMMER - Moving light shimmer
+   ===================================================== */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+/* =====================================================
+   FADE IN OUT - Breathing opacity
+   ===================================================== */
+@keyframes fade-in-out {
+  0%, 100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in-out {
+  animation: fade-in-out 5s ease-in-out infinite;
+}
+
+/* =====================================================
+   ORBIT - Circular orbit movement
+   ===================================================== */
+@keyframes orbit {
+  0% {
+    transform: rotate(0deg) translateX(100px) rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg) translateX(100px) rotate(-360deg);
+  }
+}
+
+.animate-orbit {
+  animation: orbit 20s linear infinite;
+}
+
+/* =====================================================
+   BOUNCE GENTLE - Subtle bouncing
+   ===================================================== */
+@keyframes bounce-gentle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+.animate-bounce-gentle {
+  animation: bounce-gentle 3s ease-in-out infinite;
+}
+
+/* =====================================================
+   PERFORMANCE OPTIMIZATIONS
+   ===================================================== */
+.animate-star-fall,
+.animate-heart-float,
+.animate-particle-drift {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Reduce motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+  .animate-star-fall,
+  .animate-heart-float,
+  .animate-star-twinkle,
+  .animate-particle-drift,
+  .animate-sparkle-burst,
+  .animate-cloud-drift,
+  .animate-cloud-drift-reverse {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
