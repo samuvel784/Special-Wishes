@@ -5,6 +5,18 @@ import { createClient } from "@supabase/supabase-js";
 const router = express.Router();
 
 // ================================
+// REQUIRED ENV VALIDATION
+// ================================
+if (
+  !process.env.SUPABASE_URL ||
+  !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+  !process.env.CASHFREE_APP_ID ||
+  !process.env.CASHFREE_SECRET_KEY
+) {
+  throw new Error("Missing required environment variables");
+}
+
+// ================================
 // SUPABASE ADMIN CLIENT
 // ================================
 const supabase = createClient(
@@ -13,7 +25,7 @@ const supabase = createClient(
 );
 
 // ================================
-// CASHFREE ENVIRONMENT
+// CASHFREE CONFIG
 // ================================
 const isProduction = process.env.CASHFREE_ENV === "PRODUCTION";
 
@@ -21,15 +33,20 @@ const BASE_URL = isProduction
   ? "https://api.cashfree.com/pg"
   : "https://sandbox.cashfree.com/pg";
 
-const FRONTEND_URL = process.env.FRONTEND_URL || "http://localhost:8080";
+const FRONTEND_URL =
+  process.env.FRONTEND_URL || "http://localhost:8080";
 
-// Token costs per greeting
+const BACKEND_URL =
+  process.env.BACKEND_URL || "http://localhost:5000";
+
 const TOKEN_COST_PER_GREETING = 100;
 
-// Plan configurations
+// ================================
+// PLAN CONFIG
+// ================================
 const PLANS = {
   5: { tokens: 100, name: "Starter Plan" },
-  20: { tokens: 400, name: "Pro Plan" }
+  20: { tokens: 400, name: "Pro Plan" },
 };
 
 // =====================================================
@@ -46,65 +63,61 @@ router.post("/create-order", async (req, res) => {
       });
     }
 
-    // Strict plan validation
     const planAmount = Number(amount);
+
     if (!PLANS[planAmount]) {
       return res.status(400).json({
         success: false,
-        message: `Invalid plan amount. Available: ₹5 or ₹20`,
+        message: "Invalid plan selected",
       });
     }
 
-    // Verify tokens match plan
     const expectedTokens = PLANS[planAmount].tokens;
+
     if (Number(tokens) !== expectedTokens) {
       return res.status(400).json({
         success: false,
-        message: `Invalid token amount. Expected ${expectedTokens} tokens for ₹${planAmount}`,
+        message: "Token mismatch for selected plan",
       });
     }
 
-    // Check if user exists
-    const { data: userProfile, error: userError } = await supabase
-      .from('profiles')
-      .select('id, email, tokens')
-      .eq('id', userId)
-      .maybeSingle()
+    // Verify user exists
+    const { data: userProfile } = await supabase
+      .from("profiles")
+      .select("id, email")
+      .eq("id", userId)
+      .maybeSingle();
 
-    if (userError || !userProfile) {
-      return res.status(400).json({
+    if (!userProfile) {
+      return res.status(404).json({
         success: false,
-        message: "User profile not found. Please ensure you're logged in.",
+        message: "User not found",
       });
     }
 
     const orderId = `order_${Date.now()}_${userId.slice(0, 6)}`;
-    const returnUrl = `${FRONTEND_URL}/premium-success?order_id={order_id}`;
 
-    // Create payment record BEFORE creating Cashfree order
-    const { data: paymentRecord, error: paymentError } = await supabase
-      .from('payments')
+    // Insert payment record (pending)
+    const { error: insertError } = await supabase
+      .from("payments")
       .insert({
         user_id: userId,
         order_id: orderId,
         amount: planAmount,
         tokens_purchased: expectedTokens,
-        payment_status: 'pending',
-        payment_gateway: 'cashfree'
-      })
-      .select()
-      .maybeSingle()
+        payment_status: "pending",
+        payment_gateway: "cashfree",
+      });
 
-
-    if (paymentError) {
-      console.error("Failed to create payment record:", paymentError);
+    if (insertError) {
+      console.error(insertError);
       return res.status(500).json({
         success: false,
-        message: "Failed to initialize payment",
+        message: "Failed to create payment record",
       });
     }
 
-    // Create Cashfree order
+    // Create order in Cashfree
     const response = await axios.post(
       `${BASE_URL}/orders`,
       {
@@ -113,12 +126,12 @@ router.post("/create-order", async (req, res) => {
         order_currency: "INR",
         customer_details: {
           customer_id: userId,
-          customer_email: email || userProfile.email || "user@example.com",
+          customer_email: email || userProfile.email,
           customer_phone: phone || "9999999999",
         },
         order_meta: {
-          return_url: returnUrl,
-          notify_url: `${process.env.BACKEND_URL || 'http://localhost:5000'}/api/cashfree-webhook`,
+          return_url: `${FRONTEND_URL}/premium-success?order_id={order_id}`,
+          notify_url: `${BACKEND_URL}/api/payment/verify`,
         },
       },
       {
@@ -131,30 +144,27 @@ router.post("/create-order", async (req, res) => {
       }
     );
 
-    console.log(`✅ Order created: ${orderId} for user ${userId} - ${PLANS[planAmount].name} (${expectedTokens} tokens)`);
-
     return res.json({
       success: true,
       order: response.data,
-      orderId: orderId,
+      orderId,
     });
 
   } catch (error) {
-    console.error("Cashfree Create Error:", error.response?.data || error.message);
-
+    console.error("Create order error:", error.response?.data || error.message);
     return res.status(500).json({
       success: false,
-      message: "Order creation failed. Please try again.",
+      message: "Order creation failed",
     });
   }
 });
 
 // =====================================================
-// 2️⃣ VERIFY PAYMENT + UPDATE TOKENS
+// 2️⃣ VERIFY PAYMENT
 // =====================================================
 router.post("/verify", async (req, res) => {
   try {
-    const { orderId, userId } = req.body;
+    const { orderId } = req.body;
 
     if (!orderId) {
       return res.status(400).json({
@@ -163,34 +173,29 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    console.log(`🔍 Verifying payment for order: ${orderId}`);
+    // Fetch existing payment
+    const { data: payment } = await supabase
+      .from("payments")
+      .select("*")
+      .eq("order_id", orderId)
+      .maybeSingle();
 
-    // Check if already processed (prevent double crediting)
-    const { data: existingPayment, error: fetchError } = await supabase
-      .from('payments')
-      .select('*')
-      .eq('order_id', orderId)
-      .maybeSingle()
-
-
-    if (fetchError || !existingPayment) {
+    if (!payment) {
       return res.status(404).json({
         success: false,
         message: "Payment record not found",
       });
     }
 
-    // If already processed, return success
-    if (existingPayment.payment_status === 'completed') {
-      console.log(`ℹ️ Payment already processed: ${orderId}`);
+    // Prevent double credit
+    if (payment.payment_status === "completed") {
       return res.json({
         success: true,
-        message: "Payment already processed",
-        tokens: existingPayment.tokens_purchased,
+        message: "Already processed",
       });
     }
 
-    // Verify order from Cashfree
+    // Verify with Cashfree
     const response = await axios.get(
       `${BASE_URL}/orders/${orderId}`,
       {
@@ -204,129 +209,93 @@ router.post("/verify", async (req, res) => {
 
     const order = response.data;
 
-    console.log(`📊 Cashfree order status: ${order.order_status}`);
-
-    // Check payment status
     if (order.order_status !== "PAID") {
-      // Update payment status
       await supabase
-        .from('payments')
-        .update({ 
+        .from("payments")
+        .update({
           payment_status: order.order_status.toLowerCase(),
-          verified_at: new Date().toISOString()
         })
-        .eq('order_id', orderId);
+        .eq("order_id", orderId);
 
       return res.json({
         success: false,
-        message: `Payment ${order.order_status.toLowerCase()}. Please try again.`,
-        status: order.order_status,
+        message: "Payment not completed",
       });
     }
 
-    const paymentUserId = existingPayment.user_id;
-    const tokensToAdd = existingPayment.tokens_purchased;
+    // CREDIT TOKENS
+    const { error: updateError } = await supabase.rpc(
+      "add_tokens_after_payment",
+      {
+        p_user_id: payment.user_id,
+        p_tokens: payment.tokens_purchased,
+        p_order_id: orderId,
+      }
+    );
 
-    // Verify user ID matches (security check)
-    if (userId && paymentUserId !== userId) {
-      console.error(`⚠️ User ID mismatch! Payment: ${paymentUserId}, Request: ${userId}`);
-      return res.status(403).json({
-        success: false,
-        message: "User verification failed",
-      });
-    }
-
-    // Add tokens using database function
-    const { data: addResult, error: addError } = await supabase
-      .rpc('add_tokens_after_payment', {
-        p_user_id: paymentUserId,
-        p_tokens: tokensToAdd,
-        p_order_id: orderId
-      });
-
-    if (addError) {
-      console.error("Failed to add tokens:", addError);
+    if (updateError) {
+      console.error(updateError);
       return res.status(500).json({
         success: false,
-        message: "Failed to credit tokens. Contact support.",
+        message: "Failed to credit tokens",
       });
     }
 
-    // Update payment status to completed
+    // Mark as completed
     await supabase
-      .from('payments')
-      .update({ 
-        payment_status: 'completed',
-        verified_at: new Date().toISOString()
+      .from("payments")
+      .update({
+        payment_status: "completed",
+        verified_at: new Date().toISOString(),
       })
-      .eq('order_id', orderId);
-
-    // Get updated token balance
-    const { data: updatedProfile } = await supabase
-      .from('profiles')
-      .select('tokens, subscription_active')
-      .eq('id', paymentUserId)
-      .maybeSingle()
-
-
-    console.log(`✅ SUCCESS: Added ${tokensToAdd} tokens to user ${paymentUserId}`);
-    console.log(`💰 New balance: ${updatedProfile?.tokens || 0} tokens`);
+      .eq("order_id", orderId);
 
     return res.json({
       success: true,
-      message: "Payment verified successfully!",
-      tokens: updatedProfile?.tokens || 0,
-      tokensAdded: tokensToAdd,
+      message: "Payment verified and tokens credited",
     });
 
   } catch (error) {
-    console.error("Cashfree Verify Error:", error.response?.data || error.message);
-
+    console.error("Verify error:", error.response?.data || error.message);
     return res.status(500).json({
       success: false,
-      message: "Payment verification failed. Please contact support.",
+      message: "Verification failed",
     });
   }
 });
 
 // =====================================================
-// 3️⃣ CHECK TOKEN BALANCE (Helper endpoint)
+// 3️⃣ CHECK BALANCE
 // =====================================================
-router.get("/check-balance/:userId", async (req, res) => {
+router.get("/balance/:userId", async (req, res) => {
   try {
     const { userId } = req.params;
 
-    const { data: profile, error } = await supabase
-      .from('profiles')
-      .select('tokens, subscription_active, total_greetings_created')
-      .eq('id', userId)
-      .maybeSingle()
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("tokens")
+      .eq("id", userId)
+      .maybeSingle();
 
-
-    if (error || !profile) {
+    if (!profile) {
       return res.status(404).json({
         success: false,
         message: "User not found",
       });
     }
 
-    const canCreateGreeting = profile.tokens >= TOKEN_COST_PER_GREETING;
-    const greetingsRemaining = Math.floor(profile.tokens / TOKEN_COST_PER_GREETING);
-
     return res.json({
       success: true,
       tokens: profile.tokens,
-      canCreateGreeting,
-      greetingsRemaining,
-      subscriptionActive: profile.subscription_active,
-      totalCreated: profile.total_greetings_created,
+      greetingsRemaining: Math.floor(
+        profile.tokens / TOKEN_COST_PER_GREETING
+      ),
     });
 
   } catch (error) {
-    console.error("Balance check error:", error);
     return res.status(500).json({
       success: false,
-      message: "Failed to check balance",
+      message: "Balance check failed",
     });
   }
 });

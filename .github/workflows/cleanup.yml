@@ -1,26 +1,23 @@
-name: Daily Cleanup of Expired Greetings
+name: Daily Cleanup
 
-# Trigger: daily at 2 AM UTC + manual trigger
 on:
   schedule:
-    - cron: '0 2 * * *' # runs daily at 2:00 AM UTC
-  workflow_dispatch:   # allows manual run
+    - cron: '0 2 * * *'
+  workflow_dispatch:
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v1
+      - uses: denoland/setup-deno@v1
         with:
           deno-version: v1.x
 
-      - name: Run cleanup script
+      - run: deno run --allow-net --allow-env supabase/functions/cleanup-expired-greetings/index.ts
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: deno run --allow-net --allow-env supabase/functions/cleanup-expired-greetings/index.ts
