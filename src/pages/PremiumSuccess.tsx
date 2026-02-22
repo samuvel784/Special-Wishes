@@ -194,7 +194,6 @@ export default function PremiumSuccess() {
       {/* Console instruction */}
       <div className="mt-4 text-center">
         <p className="text-xs text-muted-foreground">
-          Having issues? copy Order ID check the Console for details
         </p>
       </div>
     </div>

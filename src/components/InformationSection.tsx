@@ -57,24 +57,36 @@ export const InformationSection = () => {
         </div>
 
         {/* Refund Policy */}
-        <div>
-          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
-            Refund Policy
-          </h2>
-          <p>
-            Our services involve digital content creation. Once a greeting
-            page is generated and accessible, it is considered delivered.
-          </p>
-          <p>
-            Refund requests for premium features must be submitted within
-            48 hours of purchase and may be approved only if the service has
-            not been extensively used.
-          </p>
-          <p>
-            Refunds are not provided for incorrect user input, misuse of the
-            platform, or requests beyond the refund eligibility period.
-          </p>
-        </div>
+<div>
+  <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+    Refund Policy
+  </h2>
+
+  <p>
+    Our platform provides digital content creation services. Once a greeting
+    page or premium feature is successfully generated and made accessible,
+    the service is considered delivered and non-reversible.
+  </p>
+
+  <p>
+    In the event of technical payment issues, transaction failures, or
+    processing errors where the amount has been successfully received by
+    our payment system, the transaction will be treated as completed and
+    will not be eligible for a refund.
+  </p>
+
+  <p>
+    Users are responsible for ensuring accurate payment details and stable
+    internet connectivity during checkout. We recommend verifying payment
+    status with your bank or payment provider before raising a concern.
+  </p>
+
+  <p>
+    Refunds will not be issued for incorrect user input, misuse of the
+    platform, duplicate submissions, or requests made outside of the
+    officially defined eligibility period.
+  </p>
+</div>
 
         {/* Cookie Policy */}
         <div>
