@@ -1,105 +1,27 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Example Backend Logic (Node/Express)
+app.post('/api/payment/verify', async (req, res) => {
+  const { orderId } = req.body;
 
-const supabaseUrl = Deno.env.get("SUPABASE_URL");
-const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  // 1. Check with Cashfree/Stripe if orderId is actually 'PAID'
+  const paymentStatus = await checkStatusFromGateway(orderId);
 
-if (!supabaseUrl || !serviceKey) {
-  throw new Error("Missing Supabase environment variables");
-}
+  if (paymentStatus === 'SUCCESS') {
+    // 2. CHECK IF ALREADY PROCESSED (to prevent double adding)
+    const orderExists = await db.collection('orders').findOne({ orderId, status: 'completed' });
+    
+    if (!orderExists) {
+        // 3. ADD TOKENS TO USER
+        await db.collection('users').updateOne(
+          { userId: req.user.id },
+          { $inc: { tokens: 50 } } // Add 50 tokens
+        );
 
-const supabase = createClient(supabaseUrl, serviceKey);
-
-// Extract file path from public URL
-function extractPath(url: string, bucket: string): string | null {
-  try {
-    const parsed = new URL(url);
-    const parts = parsed.pathname.split(`/${bucket}/`);
-    if (parts.length < 2) return null;
-    return parts[1];
-  } catch {
-    return null;
-  }
-}
-
-async function main() {
-  console.log("🔍 Starting cleanup...");
-
-  const now = new Date().toISOString();
-
-  const { data: expired, error } = await supabase
-    .from("greetings")
-    .select("*")
-    .lt("expires_at", now);
-
-  if (error) {
-    console.error("Error fetching expired greetings:", error);
-    return;
-  }
-
-  if (!expired || expired.length === 0) {
-    console.log("No expired greetings found.");
-    return;
-  }
-
-  let deletedRows = 0;
-  let deletedFiles = 0;
-
-  for (const greeting of expired) {
-    const imagePaths: string[] = [];
-    const musicPaths: string[] = [];
-
-    // Collect image paths
-    if (Array.isArray(greeting.images)) {
-      for (const url of greeting.images) {
-        const path = extractPath(url, "greeting-images");
-        if (path) imagePaths.push(path);
-      }
+        // 4. Mark order as completed
+        await db.collection('orders').insertOne({ orderId, status: 'completed', processedAt: new Date() });
     }
 
-    // Collect music path
-    if (greeting.music_url) {
-      const musicPath = extractPath(
-        greeting.music_url,
-        "greeting-music"
-      );
-      if (musicPath) musicPaths.push(musicPath);
-    }
-
-    // Delete images
-    if (imagePaths.length > 0) {
-      const { error: imgError } = await supabase
-        .storage
-        .from("greeting-images")
-        .remove(imagePaths);
-
-      if (!imgError) deletedFiles += imagePaths.length;
-      else console.error("Image delete error:", imgError);
-    }
-
-    // Delete music
-    if (musicPaths.length > 0) {
-      const { error: musicError } = await supabase
-        .storage
-        .from("greeting-music")
-        .remove(musicPaths);
-
-      if (!musicError) deletedFiles += musicPaths.length;
-      else console.error("Music delete error:", musicError);
-    }
-
-    // Delete DB row
-    const { error: deleteError } = await supabase
-      .from("greetings")
-      .delete()
-      .eq("id", greeting.id);
-
-    if (!deleteError) deletedRows++;
-    else console.error("Row delete error:", deleteError);
+    return res.json({ success: true });
   }
 
-  console.log(`✅ Cleanup finished.`);
-  console.log(`Deleted rows: ${deletedRows}`);
-  console.log(`Deleted files: ${deletedFiles}`);
-}
-
-await main();
+  res.json({ success: false, message: "Payment not verified" });
+});
