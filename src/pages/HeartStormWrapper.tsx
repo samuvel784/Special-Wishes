@@ -19,11 +19,34 @@ type Heart = {
 };
 
 const HEART_COLORS = [
+  // Classic romantic reds & pinks
   "#ff4d6d",
   "#ff99ac",
   "#ff6b8a",
   "#dc143c",
   "#ffccd5",
+  "#ff1744",
+  "#e91e63",
+
+  // Luxury tones
+  "#b30059",   // deep rose
+  "#800020",   // burgundy
+  "#a4133c",   // wine red
+  "#c2185b",   // rich magenta
+
+  // Soft dreamy tones
+  "#ff85a2",
+  "#ffb3c6",
+  "#ffc2d1",
+  "#f8c8dc",
+
+  // Vibrant attraction colors
+  "#ff0080",   // neon pink
+  "#ff1493",   // deep pink
+  "#ff0054",   // electric rose
+  "#ff3366",
+
+  // White glow
   "#ffffff",
 ];
 
@@ -220,7 +243,7 @@ export default function HeartStormWrapper() {
 
       {isFull && !isExploding && (
         <div className="heart-full">
-          RELEASE NOW
+          RELEASE...
         </div>
       )}
 

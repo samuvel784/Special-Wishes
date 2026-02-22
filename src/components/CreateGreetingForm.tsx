@@ -508,7 +508,7 @@ if (generatedLink) {
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4">
               {imagePreview.map((img, index) => (
                 <div key={index} className="relative aspect-square rounded-lg sm:rounded-xl overflow-hidden group shadow-lg">
-                  <img src={img} alt={`Upload ${index + 1}`} className="w-full h-full object-cover" />
+                  <img src={img} alt={`Upload ${index + 1}`} className="w-full h-auto max-h-[96vh] object-contain" />
                   <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />
                   <button
                     type="button"

@@ -124,7 +124,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
       {/* Main image container - 9:16 aspect ratio */}
       <div
         className={cn(
-          "relative w-[70vw] sm:w-[55vw] md:w-[40vw] lg:w-[30vw] max-w-[280px] sm:max-w-xs aspect-[9/16] rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-400 ease-out z-10",
+          "relative w-[98vw] sm:w-[92vw] md:w-[85vw] lg:w-[70vw] max-w-6xl rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-400 ease-out z-10",
           showPopup && "animate-popup",
           isTransitioning && swipeDirection === 'left' && "opacity-0 translate-x-[-30px] scale-95",
           isTransitioning && swipeDirection === 'right' && "opacity-0 translate-x-[30px] scale-95",
@@ -141,14 +141,14 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
         <div className="absolute inset-0 border-4 sm:border-[6px] border-white/20 rounded-2xl sm:rounded-3xl z-10 pointer-events-none" />
         <div className="absolute inset-1.5 sm:inset-2 border border-white/10 rounded-xl sm:rounded-2xl z-10 pointer-events-none" />
         
-        {/* Image */}
-        <div className="absolute inset-0 overflow-hidden">
-          <img
-            src={images[displayedIndex]}
-            alt={`Memory ${displayedIndex + 1}`}
-            className="w-full h-full object-cover"
-            loading="eager"
-          />
+        {/* Image all size acceps */}
+        <div className="w-full flex items-center justify-center bg-black/10">
+         <img
+          src={images[displayedIndex]}
+          alt={`Memory ${displayedIndex + 1}`}
+          className="w-full h-auto max-h-[100vh] object-contain"
+          loading="eager"
+         />
         </div>
         
         {/* Soft gradient overlays */}
@@ -158,7 +158,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
         <div className="absolute bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-20">
           <div className="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/10">
             <span className="text-white text-xs sm:text-sm font-medium">
-              {currentIndex + 1} / {images.length}
+              {currentIndex + 1} / {images.length} 
             </span>
           </div>
         </div>
@@ -201,7 +201,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
           )}
           disabled={isTransitioning}
         >
-          {isLastImage ? 'Continue' : 'Next'}
+          {isLastImage ? 'Continue💐' : 'Next'}
           <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 ml-1" />
         </Button>
       </div>

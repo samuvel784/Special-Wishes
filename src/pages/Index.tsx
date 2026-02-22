@@ -15,6 +15,7 @@ const Index = () => {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const profileChannelRef = useRef<any>(null);
+  const [showAuthPopup, setShowAuthPopup] = useState(false);
 
   // =========================
   // FETCH USER TOKENS
@@ -264,24 +265,64 @@ const Index = () => {
         </div>
       </section>
 
+      {/*Notification popup for unauthenticated users when they try to create a greeting*/}
+      {showAuthPopup && (
+  <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div className="bg-white rounded-2xl shadow-2xl p-8 w-[90%] max-w-sm text-center">
+      
+      <h2 className="text-xl font-bold mb-3 text-gray-800">
+        Sign Up Required
+      </h2>
+
+      <p className="text-sm text-gray-600 mb-6">
+        Please sign up to create greetings.
+      </p>
+
+      <div className="flex flex-col gap-3">
+        <button
+          onClick={() => {
+            setShowAuthPopup(false);
+            navigate("/google-auth");
+          }}
+          className="w-full py-2 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-semibold transition-all"
+        >
+          Sign Up with Google
+        </button>
+
+        <button
+          onClick={() => setShowAuthPopup(false)}
+          className="text-sm text-gray-500 hover:underline"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+)}
+
+     
       {/* Occasions Grid */}
-      <section className="relative px-3 sm:px-4 pb-12 sm:pb-16">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-            {occasions.map((occasion, index) => (
-              <OccasionCard
-                key={occasion.id}
-                occasion={occasion}
-                index={index}
-                onClick={() => {
-                  // ✅ REMOVED RESTRICTIONS: Users can now proceed freely
-                  setSelectedOccasion(occasion);
-                }}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
+<section className="relative px-3 sm:px-4 pb-12 sm:pb-16">
+  <div className="max-w-6xl mx-auto">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
+      {occasions.map((occasion, index) => (
+        <OccasionCard
+          key={occasion.id}
+          occasion={occasion}
+          index={index}
+          onClick={() => {
+            if (!user) {
+              setShowAuthPopup(true);
+              return;
+            }
+
+            setSelectedOccasion(occasion);
+          }}
+        />
+      ))}
+    </div>
+  </div>
+</section>
 
       {/* Features Section */}
       <section className="relative px-3 sm:px-4 pb-12 sm:pb-16">
@@ -303,6 +344,7 @@ const Index = () => {
                   <p className="text-muted-foreground text-xs sm:text-sm hidden sm:block">{feature.description}</p>
                 </div>
               ))}
+
             </div>
           </div>
         </div>

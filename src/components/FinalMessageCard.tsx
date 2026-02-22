@@ -155,7 +155,7 @@ const FinalMessageCard = ({
             {/* Sender info */}
             <div className="mb-6">
               <p className="text-base sm:text-lg text-foreground/60 mb-1">
-                With love from
+                With all my love 💖
               </p>
               <p className="text-xl sm:text-2xl md:text-3xl font-display font-semibold text-primary">
                 {senderName}
@@ -164,7 +164,7 @@ const FinalMessageCard = ({
             
             {/* Recipient */}
             <p className="text-sm sm:text-base text-foreground/50">
-              To {recipientName}
+              To {recipientName}💐💐
             </p>
           </div>
         </div>
@@ -200,7 +200,7 @@ const FinalMessageCard = ({
           <div className="absolute inset-4 sm:inset-5 border border-primary/10 rounded-xl pointer-events-none" />
 
           <div className="relative h-full flex flex-col items-center justify-center p-6 sm:p-8">
-            <p className="text-sm sm:text-base text-foreground/50 mb-4">From My Soul</p>
+            <p className="text-sm sm:text-base text-foreground/50 mb-4">For My Soul...🥰</p>
             
             {message ? (
               <p className="text-base sm:text-lg text-foreground/80 text-center leading-relaxed font-display italic max-h-[280px] sm:max-h-[320px] overflow-y-auto px-2">
@@ -212,7 +212,7 @@ const FinalMessageCard = ({
                 In all the world there 
                 no heart for me like yours. 
                 In all the world there is 
-                no love for you like mine.
+                no love for you like mine.❤️
                 
               </p>
             )}

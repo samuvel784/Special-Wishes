@@ -212,7 +212,7 @@ export default function MusicGate({
               WebkitTextFillColor: "transparent",
             }}
           >
-            {recipientName}
+            {recipientName}🥂
           </span>
         </h1>
 

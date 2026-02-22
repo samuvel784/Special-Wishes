@@ -10,12 +10,13 @@
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: radial-gradient(
-    circle at center,
-    #1a0010 0%,
-    #0d0008 50%,
-    #000000 100%
-  );
+ background: radial-gradient(
+  circle at center,
+  #ffb3c6 0%,
+  #ff758f 40%,
+  #e11d48 70%,
+  #881337 100%
+);
   display: flex;
   justify-content: center;
   align-items: center;

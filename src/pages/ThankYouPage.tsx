@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import "./thankyou.css";
 
 export default function ThankYouPage() {
@@ -40,6 +41,11 @@ export default function ThankYouPage() {
         <p className="thankyou-sub">
           In every universe, I have never failed to love you.💕
         </p>
+
+        {/* Replay Button */}
+        <Link to="/" className="replay-btn">
+          Replay💗❤️
+        </Link>
       </div>
 
     </div>

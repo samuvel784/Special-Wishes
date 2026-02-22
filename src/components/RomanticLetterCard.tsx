@@ -83,7 +83,7 @@ const RomanticLetterCard = ({
           <div className="flex items-center justify-center gap-2 sm:gap-3 mb-2 sm:mb-3">
             <div className="h-px w-8 sm:w-12 md:w-16 bg-gradient-to-r from-transparent to-white/30" />
             <p className="text-sm sm:text-base md:text-lg lg:text-xl text-white/70 font-display px-2">
-              Dear <span className="text-white/90 font-semibold">{recipientName}</span>
+              🍁🍁Dear <span className="text-white/90 font-semibold">{recipientName}✨✨</span>
             </p>
             <div className="h-px w-8 sm:w-12 md:w-16 bg-gradient-to-l from-transparent to-white/30" />
           </div>
@@ -194,7 +194,7 @@ const RomanticLetterCard = ({
         {isLastCard && !isTransitioning && (
           <div className="text-center animate-fade-up w-full px-4 sm:px-6 md:px-8 mb-6">
             <p className="text-sm sm:text-base md:text-lg lg:text-xl font-display text-white/60 mb-2 sm:mb-3">
-              With all my love,
+              Forever by your side💖,
             </p>
             <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-display font-bold text-white/95"
               style={{ fontFamily: "'Dancing Script', cursive" }}>
