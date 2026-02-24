@@ -81,7 +81,6 @@ router.post("/create-order", async (req, res) => {
       });
     }
 
-    // Verify user exists
     const { data: userProfile } = await supabase
       .from("profiles")
       .select("id, email")
@@ -97,27 +96,15 @@ router.post("/create-order", async (req, res) => {
 
     const orderId = `order_${Date.now()}_${userId.slice(0, 6)}`;
 
-    // Insert payment record (pending)
-    const { error: insertError } = await supabase
-      .from("payments")
-      .insert({
-        user_id: userId,
-        order_id: orderId,
-        amount: planAmount,
-        tokens_purchased: expectedTokens,
-        payment_status: "pending",
-        payment_gateway: "cashfree",
-      });
+    await supabase.from("payments").insert({
+      user_id: userId,
+      order_id: orderId,
+      amount: planAmount,
+      tokens_purchased: expectedTokens,
+      payment_status: "pending",
+      payment_gateway: "cashfree",
+    });
 
-    if (insertError) {
-      console.error(insertError);
-      return res.status(500).json({
-        success: false,
-        message: "Failed to create payment record",
-      });
-    }
-
-    // Create order in Cashfree
     const response = await axios.post(
       `${BASE_URL}/orders`,
       {
@@ -173,7 +160,6 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    // Fetch existing payment
     const { data: payment } = await supabase
       .from("payments")
       .select("*")
@@ -187,7 +173,6 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    // Prevent double credit
     if (payment.payment_status === "completed") {
       return res.json({
         success: true,
@@ -195,7 +180,6 @@ router.post("/verify", async (req, res) => {
       });
     }
 
-    // Verify with Cashfree
     const response = await axios.get(
       `${BASE_URL}/orders/${orderId}`,
       {
@@ -208,51 +192,80 @@ router.post("/verify", async (req, res) => {
     );
 
     const order = response.data;
+    const status = order.order_status;
 
-    if (order.order_status !== "PAID") {
+    // ================================
+    // HANDLE STATUS CORRECTLY
+    // ================================
+
+    if (status === "PAID") {
+      // Credit tokens
+      const { error } = await supabase.rpc(
+        "add_tokens_after_payment",
+        {
+          p_user_id: payment.user_id,
+          p_tokens: payment.tokens_purchased,
+          p_order_id: orderId,
+        }
+      );
+
+      if (error) {
+        console.error(error);
+        return res.status(500).json({
+          success: false,
+          message: "Failed to credit tokens",
+        });
+      }
+
       await supabase
         .from("payments")
         .update({
-          payment_status: order.order_status.toLowerCase(),
+          payment_status: "completed",
+          verified_at: new Date().toISOString(),
         })
         .eq("order_id", orderId);
 
       return res.json({
-        success: false,
-        message: "Payment not completed",
+        success: true,
+        message: "Payment verified and tokens credited",
       });
     }
 
-    // CREDIT TOKENS
-    const { error: updateError } = await supabase.rpc(
-      "add_tokens_after_payment",
-      {
-        p_user_id: payment.user_id,
-        p_tokens: payment.tokens_purchased,
-        p_order_id: orderId,
-      }
-    );
+    // If cancelled
+    if (status === "CANCELLED") {
+      await supabase
+        .from("payments")
+        .update({ payment_status: "cancelled" })
+        .eq("order_id", orderId);
 
-    if (updateError) {
-      console.error(updateError);
-      return res.status(500).json({
+      return res.json({
         success: false,
-        message: "Failed to credit tokens",
+        message: "Payment cancelled",
       });
     }
 
-    // Mark as completed
+    // If expired or failed
+    if (status === "EXPIRED" || status === "FAILED") {
+      await supabase
+        .from("payments")
+        .update({ payment_status: "failure" })
+        .eq("order_id", orderId);
+
+      return res.json({
+        success: false,
+        message: "Payment failed",
+      });
+    }
+
+    // If still active
     await supabase
       .from("payments")
-      .update({
-        payment_status: "completed",
-        verified_at: new Date().toISOString(),
-      })
+      .update({ payment_status: "pending" })
       .eq("order_id", orderId);
 
     return res.json({
-      success: true,
-      message: "Payment verified and tokens credited",
+      success: false,
+      message: "Payment still pending",
     });
 
   } catch (error) {
