@@ -1,33 +1,45 @@
-import dotenv from "dotenv";
-dotenv.config();
 import express from "express";
-import cashfreeWebhook from "./routes/cashfreeWebhook.js";
 import cors from "cors";
-import paymentRoutes from "./routes/payment.js";
+import dotenv from "dotenv";
+import { createClient } from "@supabase/supabase-js";
+import axios from "axios";
 
+dotenv.config();
 
 const app = express();
-
-/* ✅ CORS MUST BE BEFORE ROUTES */
-app.use(cors({
-  origin: "http://localhost:8080",
-}));
-
+app.use(cors());
 app.use(express.json());
 
-app.use("/api/payment", paymentRoutes);
-app.use("/api", cashfreeWebhook);
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-app.get("/", (req, res) => {
-  res.send("Backend running");
+// Signup endpoint
+app.post("/signup", async (req, res) => {
+  const { email, password } = req.body;
+  try {
+    const { data, error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true
+    });
+    if (error) return res.status(400).json({ error: error.message });
+    res.json({ user: data });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
 });
 
-const PORT = 5000;
-app.listen(PORT, () => {
-  console.log(`Backend running on ${PORT}`);
+// Cashfree payment endpoint (stub)
+app.post("/create-payment", async (req, res) => {
+  const { orderId, amount } = req.body;
+  // Here you would call Cashfree API with secret key
+  res.json({ message: "Payment endpoint working", orderId, amount });
 });
 
+// Health check
+app.get("/", (req, res) => res.send("Backend running"));
 
-
-
-
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on ${PORT}`));
