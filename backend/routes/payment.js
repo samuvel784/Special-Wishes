@@ -27,7 +27,7 @@ const supabase = createClient(
 // ================================
 // CASHFREE CONFIG
 // ================================
-const isProduction = process.env.CASHFREE_ENV === "PRODUCTION";
+const isProduction = process.env.CASHFREE_ENVIRONMENT === "PRODUCTION";
 
 const BASE_URL = isProduction
   ? "https://api.cashfree.com/pg"
@@ -39,7 +39,11 @@ const FRONTEND_URL =
 const BACKEND_URL =
   process.env.BACKEND_URL || "http://localhost:5000";
 
-const TOKEN_COST_PER_GREETING = 100;
+console.log("ENV:", process.env.CASHFREE_ENVIRONMENT);
+console.log("BASE_URL:", BASE_URL);
+console.log("APP_ID:", process.env.CASHFREE_APP_ID);
+console.log("SECRET EXISTS:", !!process.env.CASHFREE_SECRET_KEY);
+
 
 // ================================
 // PLAN CONFIG

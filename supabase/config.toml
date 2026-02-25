@@ -1,4 +1,10 @@
-project_id = "wrqrergvcabxpabiglrd"
+project_id = "wzfuvhpnsaubojruzmyy"
 
 [functions.cleanup-expired-greetings]
 verify_jwt = false
+
+[functions.payment-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/payment-webhook/deno.json"
+entrypoint = "./functions/payment-webhook/index.ts"
