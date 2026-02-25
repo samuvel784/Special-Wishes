@@ -34,10 +34,10 @@ const BASE_URL = isProduction
   : "https://sandbox.cashfree.com/pg";
 
 const FRONTEND_URL =
-  process.env.FRONTEND_URL || "http://localhost:8080";
+  process.env.FRONTEND_URL || "https://special-wishes-kohl.vercel.app/";
 
 const BACKEND_URL =
-  process.env.BACKEND_URL || "http://localhost:5000";
+  process.env.BACKEND_URL || "https://specialwishes-backend.vercel.app/";
 
 console.log("ENV:", process.env.CASHFREE_ENVIRONMENT);
 console.log("BASE_URL:", BASE_URL);
