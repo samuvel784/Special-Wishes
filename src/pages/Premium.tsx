@@ -22,7 +22,7 @@ const Premium = () => {
   }, []);
 
   // ─── CASHFREE – 100 % ORIGINAL, NOT TOUCHED ───────────────────────────────
-  const CASHFREE_ORDER_API = `${import.meta.env.VITE_BACKEND_URL}/api/payment/create-order`;
+  const CASHFREE_ORDER_API = `${import.meta.env.VITE_API_BASE}/api/payment/create-order`;
 
   const loadCashfreeSdk = (): Promise<void> => {
     return new Promise((resolve, reject) => {
