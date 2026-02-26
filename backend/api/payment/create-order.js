@@ -1,0 +1,30 @@
+export default async function handler(req, res) {
+  if (req.method !== "POST") {
+    return res.status(405).json({ message: "Method Not Allowed" });
+  }
+
+  try {
+    const { amount } = req.body;
+
+    if (!amount) {
+      return res.status(400).json({
+        success: false,
+        message: "Amount is required",
+      });
+    }
+
+    const orderId = "order_" + Date.now();
+
+    return res.status(200).json({
+      success: true,
+      orderId,
+      amount,
+    });
+  } catch (error) {
+    console.error("Create Order Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create order",
+    });
+  }
+}
