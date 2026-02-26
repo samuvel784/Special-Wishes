@@ -60,21 +60,7 @@ const App = () => {
   }, []);
 
   // Copy protection (basic deterrent)
-  useEffect(() => {
-    const preventCopy = (e: Event) => e.preventDefault();
-
-    document.addEventListener("copy", preventCopy);
-    document.addEventListener("cut", preventCopy);
-    document.addEventListener("contextmenu", preventCopy);
-    document.addEventListener("selectstart", preventCopy);
-
-    return () => {
-      document.removeEventListener("copy", preventCopy);
-      document.removeEventListener("cut", preventCopy);
-      document.removeEventListener("contextmenu", preventCopy);
-      document.removeEventListener("selectstart", preventCopy);
-    };
-  }, []);
+  
 
   return (
     <QueryClientProvider client={queryClient}>
