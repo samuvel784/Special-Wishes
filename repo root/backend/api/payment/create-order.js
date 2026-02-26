@@ -9,7 +9,7 @@ export default async function handler(req, res) {
     if (!amount) {
       return res.status(400).json({
         success: false,
-        message: "Amount is required",
+        message: "Amount is required"
       });
     }
 
@@ -18,13 +18,15 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       orderId,
-      amount,
+      amount
     });
+
   } catch (error) {
     console.error("Create Order Error:", error);
+
     return res.status(500).json({
       success: false,
-      message: "Failed to create order",
+      message: "Failed to create order"
     });
   }
 }
