@@ -1,31 +1,20 @@
-// src/components/CreateOrderButton.jsx
 import React from "react";
 
-const CreateOrderButton = ({ createOrder }) => {
-  const handleClick = async () => {
-    const order = await createOrder(100); // Amount = 100 as example
-    if (order?.success) {
-      alert(`Order Created! ID: ${order.orderId}`);
-    } else {
-      alert("Failed to create order");
+export default function CreateOrderButton() {
+  const handleCreateOrder = async () => {
+    try {
+      const BACKEND_URL = "https://<backend-vercel-domain>.vercel.app";
+      const response = await fetch(`${BACKEND_URL}/api/payment/create-order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: 100 })
+      });
+      const data = await response.json();
+      console.log("Order Response:", data);
+    } catch (error) {
+      console.error("Error creating order:", error);
     }
   };
 
-  return (
-    <button
-      onClick={handleClick}
-      style={{
-        padding: "10px 20px",
-        background: "#f472b6",
-        color: "#fff",
-        border: "none",
-        borderRadius: "8px",
-        cursor: "pointer",
-      }}
-    >
-      Create Order
-    </button>
-  );
-};
-
-export default CreateOrderButton;
+  return <button onClick={handleCreateOrder}>Create Order</button>;
+}

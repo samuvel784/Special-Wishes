@@ -1,8 +1,8 @@
-// src/App.jsx
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./App.css";
+import CreateOrderButton from "./components/CreateOrderButton";
 
 // UI Components
 import { Toaster } from "@/components/ui/toaster";
@@ -32,34 +32,7 @@ import { DiagnosticPage } from "./components/DiagnosticPage";
 import HeartStormWrapper from "./pages/HeartStormWrapper";
 import ThankYouPage from "./pages/ThankYouPage";
 
-// Example CreateOrderButton component
-import CreateOrderButton from "./components/CreateOrderButton";
-
 const queryClient = new QueryClient();
-
-const BACKEND_URL = "https://specialwishes-backend.vercel.app"; // Replace with your deployed backend URL
-
-// Reusable function to create order
-export const createOrder = async (amount) => {
-  try {
-    const response = await fetch(`${BACKEND_URL}/api/payment/create-order`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount }),
-    });
-
-    if (!response.ok) {
-      throw new Error(`Error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    console.log("Order created:", data);
-    return data;
-  } catch (error) {
-    console.error("Create Order Failed:", error);
-    return null;
-  }
-};
 
 const App = () => {
   const [loading, setLoading] = useState(true);
@@ -87,6 +60,9 @@ const App = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Copy protection (basic deterrent)
+  
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -98,11 +74,6 @@ const App = () => {
 
         {!loading && (
           <BrowserRouter>
-            {/* Example: Place CreateOrderButton anywhere */}
-            <div style={{ position: "fixed", bottom: 20, right: 20, zIndex: 1000 }}>
-              <CreateOrderButton createOrder={createOrder} />
-            </div>
-
             <Routes>
               {/* Core Routes */}
               <Route path="/" element={<Index />} />
