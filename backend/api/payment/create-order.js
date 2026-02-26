@@ -1,9 +1,11 @@
+// backend/api/payment/create-order.js
 export default async function handler(req, res) {
-  if (req.method !== "POST") {
+  if (req.method !== 'POST') {
     return res.status(405).json({ message: "Method Not Allowed" });
   }
 
   try {
+    // Parse JSON body
     const { amount } = req.body;
 
     if (!amount) {
@@ -13,8 +15,10 @@ export default async function handler(req, res) {
       });
     }
 
+    // Generate a simple order ID
     const orderId = "order_" + Date.now();
 
+    // Respond with order details
     return res.status(200).json({
       success: true,
       orderId,
