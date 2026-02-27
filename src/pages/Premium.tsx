@@ -23,7 +23,8 @@ const Premium = () => {
   }, []);
 
   // ─── CASHFREE – 100 % ORIGINAL, NOT TOUCHED ───────────────────────────────
-  const CASHFREE_ORDER_API = `${import.meta.env.VITE_API_BASE}/api/payment/create-order`;
+   const CASHFREE_ORDER_API =
+                `${import.meta.env.VITE_API_BASE}/api/payment/create-order`;
 
   const loadCashfreeSdk = (): Promise<void> => {
     return new Promise((resolve, reject) => {
@@ -46,8 +47,11 @@ const Premium = () => {
     try {
       setLoading(planId);
 
-      // 1️⃣ Create order from backend
-const CASHFREE_ORDER_API = "https://specialwishes-backend.vercel.app/api/payment/create-order";
+      
+            // 1️⃣ Create order from backend
+// 1️⃣ Create order from backend
+const CASHFREE_ORDER_API =
+  `${import.meta.env.VITE_API_BASE}/api/payment/create-order`;
 
 const response = await fetch(CASHFREE_ORDER_API, {
   method: "POST",
@@ -61,19 +65,26 @@ const response = await fetch(CASHFREE_ORDER_API, {
   }),
 });
 
-// Check for HTTP errors
+// Read response body ONCE
+let data;
+try {
+  data = await response.json();
+} catch (err) {
+  throw new Error("Invalid JSON response from server");
+}
+
+// Check HTTP status
 if (!response.ok) {
-  const errorText = await response.text();
-  throw new Error(`Failed to create order: ${errorText}`);
+  throw new Error(data?.message || "Failed to create order");
 }
 
-// Parse JSON response safely
-const data = await response.json();
-
-// Validate response structure
-if (!data.success) {
-  throw new Error(data.message || "Failed to create order");
+// Validate backend response structure
+if (!data || !data.success) {
+  throw new Error(data?.message || "Order creation failed");
 }
+
+// At this point order is valid
+console.log("Order created:", data);
 
 
     const sessionId = data.order?.payment_session_id;
