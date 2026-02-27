@@ -27,10 +27,10 @@ export default async function handler(req, res) {
     const orderId = "order_" + Date.now();
 
     return res.status(200).json({
-      success: true,
-      orderId,
-      amount,
-    });
+  success: true,
+  orderId: order_id,
+  paymentSessionId: session_id,
+});
   } catch (error) {
     console.error("Create Order Error:", error);
 

@@ -39,7 +39,7 @@ export async function getGreeting(id) {
 
 // ─── Create a Payment ──────────────────────────────
 export async function createPayment(payload) {
-  const res = await fetch(`${API_BASE}/api/payment/create`, { // <-- note /api/
+  const res = await fetch(`${API_BASE}/api/payment/create-order`, { // <-- note /api/
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: payload ? JSON.stringify(payload) : undefined,
