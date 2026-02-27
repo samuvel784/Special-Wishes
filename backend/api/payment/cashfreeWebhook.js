@@ -1,6 +1,6 @@
 import express from "express";
 import crypto from "crypto";
-import supabase from "../config/supabaseClient.js";
+import supabase from "../../config/supabaseClient.js";
 
 
 
