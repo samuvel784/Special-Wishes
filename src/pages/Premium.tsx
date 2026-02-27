@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from '@/lib/supabaseClient';
+import { createPayment, createGreeting } from "@/lib/api";
 
 declare global {
   interface Window {
@@ -79,6 +80,7 @@ if (!data.success) {
 
       // 2️⃣ Load Cashfree SDK
       await loadCashfreeSdk();
+      await createPayment({ amount: 100, userId: user.id });
 
       // 3️⃣ Open Checkout
       const cashfree = new window.Cashfree({
