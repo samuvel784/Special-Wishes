@@ -46,23 +46,34 @@ const Premium = () => {
       setLoading(planId);
 
       // 1️⃣ Create order from backend
-      const response = await fetch(CASHFREE_ORDER_API, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount: planAmount,
-          tokens: tokens,            // Passing token count to backend for verification
-          userId: user.id,
-          email:  user.email,
-          phone:  user.user_metadata?.phone || "9999999999",
-        }),
-      });
+const response = await fetch(CASHFREE_ORDER_API, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    amount: planAmount,            // Amount in INR
+    tokens: tokens,                // Number of tokens for verification
+    userId: user?.id ?? null,      // Fallback in case user is null
+    email: user?.email ?? "",      // Fallback empty string
+    phone: user?.user_metadata?.phone ?? "9999999999", // Default phone
+  }),
+});
 
-      const data = await response.json();
+// Check for HTTP errors
+if (!response.ok) {
+  const errorText = await response.text();
+  throw new Error(`Failed to create order: ${errorText}`);
+}
 
-      if (!data.success || !data.order?.payment_session_id) {
-        throw new Error(data.message || "Invalid order response");
-      }
+// Parse JSON response safely
+const data = await response.json();
+
+// Validate response structure
+if (!data || !data.orderId) {
+  throw new Error(`Invalid response from backend: ${JSON.stringify(data)}`);
+}
+
 
       const sessionId = data.order.payment_session_id;
 

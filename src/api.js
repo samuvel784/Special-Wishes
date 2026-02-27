@@ -1,4 +1,7 @@
-const API_BASE = import.meta.env.VITE_API_BASE; // use the deployed backend URL
+// src/lib/api.js (or wherever you keep api.js)
+
+// Get the backend URL from .env
+const API_BASE = import.meta.env.VITE_API_BASE;
 
 if (!API_BASE) {
   throw new Error(
@@ -6,9 +9,9 @@ if (!API_BASE) {
   );
 }
 
-// Create a greeting
+// ─── Create a Greeting ─────────────────────────────
 export async function createGreeting(payload) {
-  const res = await fetch(`${API_BASE}/greeting/create`, {
+  const res = await fetch(`${API_BASE}/api/greeting/create`, { // <-- note /api/
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -22,9 +25,9 @@ export async function createGreeting(payload) {
   return res.json();
 }
 
-// Get a greeting by ID
+// ─── Get a Greeting by ID ──────────────────────────
 export async function getGreeting(id) {
-  const res = await fetch(`${API_BASE}/greeting/${id}`);
+  const res = await fetch(`${API_BASE}/api/greeting/${id}`); // <-- note /api/
 
   if (!res.ok) {
     const errorText = await res.text();
@@ -34,9 +37,9 @@ export async function getGreeting(id) {
   return res.json();
 }
 
-// Create a payment
+// ─── Create a Payment ──────────────────────────────
 export async function createPayment(payload) {
-  const res = await fetch(`${API_BASE}/payment/create`, {
+  const res = await fetch(`${API_BASE}/api/payment/create`, { // <-- note /api/
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: payload ? JSON.stringify(payload) : undefined,
@@ -45,6 +48,22 @@ export async function createPayment(payload) {
   if (!res.ok) {
     const errorText = await res.text();
     throw new Error(`createPayment failed: ${errorText}`);
+  }
+
+  return res.json();
+}
+
+// ─── Verify a Payment ──────────────────────────────
+export async function verifyPayment(payload) {
+  const res = await fetch(`${API_BASE}/api/payment/verify`, { // <-- note /api/
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`verifyPayment failed: ${errorText}`);
   }
 
   return res.json();
