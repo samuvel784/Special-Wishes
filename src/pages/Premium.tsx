@@ -46,17 +46,17 @@ const Premium = () => {
       setLoading(planId);
 
       // 1️⃣ Create order from backend
+const CASHFREE_ORDER_API = "https://specialwishes-backend.vercel.app/api/payment/create-order";
+
 const response = await fetch(CASHFREE_ORDER_API, {
   method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
+  headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    amount: planAmount,            // Amount in INR
-    tokens: tokens,                // Number of tokens for verification
-    userId: user?.id ?? null,      // Fallback in case user is null
-    email: user?.email ?? "",      // Fallback empty string
-    phone: user?.user_metadata?.phone ?? "9999999999", // Default phone
+    amount: planAmount,
+    tokens: tokens,
+    userId: user.id,
+    email: user.email,
+    phone: user.user_metadata?.phone || "9999999999",
   }),
 });
 
@@ -70,12 +70,12 @@ if (!response.ok) {
 const data = await response.json();
 
 // Validate response structure
-if (!data || !data.orderId) {
-  throw new Error(`Invalid response from backend: ${JSON.stringify(data)}`);
+if (!data.success) {
+  throw new Error(data.message || "Failed to create order");
 }
 
 
-      const sessionId = data.order.payment_session_id;
+    const sessionId = data.order?.payment_session_id;
 
       // 2️⃣ Load Cashfree SDK
       await loadCashfreeSdk();
