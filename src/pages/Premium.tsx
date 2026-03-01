@@ -83,8 +83,11 @@ const handleActivatePlan = async (
     await loadCashfreeSdk();
 
     const cashfree = new window.Cashfree({
-  mode: "live",
-      });
+      mode:
+        import.meta.env.VITE_CASHFREE_ENV === "PRODUCTION"
+          ? "live"
+          : "sandbox",
+    });
 
     cashfree.checkout({
       paymentSessionId: sessionId,
