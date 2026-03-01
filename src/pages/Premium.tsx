@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from '@/lib/supabaseClient';
-import { createPayment, createGreeting } from "@/lib/api";
+
 
 declare global {
   interface Window {
@@ -37,79 +37,71 @@ const Premium = () => {
     });
   };
 
-  const handleActivatePlan = async (
-    planAmount: number,
-    tokens: number,
-    planId: string
-  ) => {
-    if (!user) { alert("Please login to purchase tokens"); return; }
-
-    try {
-      setLoading(planId);
-
-      
-            // 1️⃣ Create order from backend
+  
+    
+          
 // 1️⃣ Create order from backend
-const CASHFREE_ORDER_API =
-  `${import.meta.env.VITE_API_BASE}/api/payment/create-order`;
+const handleActivatePlan = async (
+  planAmount: number,
+  tokens: number,
+  planId: string
+) => {
+  if (!user) {
+    alert("Please login to purchase tokens");
+    return;
+  }
 
-const response = await fetch(CASHFREE_ORDER_API, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    amount: planAmount,
-    tokens: tokens,
-    userId: user.id,
-    email: user.email,
-    phone: user.user_metadata?.phone || "9999999999",
-  }),
-});
+  try {
+    setLoading(planId);
 
-// Read response body ONCE
-let data;
-try {
-  data = await response.json();
-} catch (err) {
-  throw new Error("Invalid JSON response from server");
-}
+    const response = await fetch(
+      `${import.meta.env.VITE_API_BASE}/api/payment/create-order`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: planAmount,
+          customerName: user.user_metadata?.full_name || "Customer",
+          customerEmail: user.email,
+          customerPhone: user.user_metadata?.phone || "9999999999",
+        }),
+      }
+    );
 
-// Check HTTP status
-if (!response.ok) {
-  throw new Error(data?.message || "Failed to create order");
-}
+    const data = await response.json();
 
-// Validate backend response structure
-if (!data || !data.success) {
-  throw new Error(data?.message || "Order creation failed");
-}
-
-// At this point order is valid
-console.log("Order created:", data);
-
-
-    const sessionId = data.order?.payment_session_id;
-
-      // 2️⃣ Load Cashfree SDK
-      await loadCashfreeSdk();
-      await createPayment({ amount: 100, userId: user.id });
-
-      // 3️⃣ Open Checkout
-      const cashfree = new window.Cashfree({
-        mode: import.meta.env.VITE_CASHFREE_ENV === "PRODUCTION" ? "live" : "sandbox",
-      });
-
-      cashfree.checkout({
-        paymentSessionId: sessionId,
-        redirectTarget: "_self",     // Redirects to return_url configured in backend
-      });
-
-    } catch (error) {
-      console.error("Failed to start payment:", error);
-      alert("Failed to start payment. Please try again.");
-    } finally {
-      setLoading(null);
+    if (!response.ok || !data.success) {
+      throw new Error(data?.message || "Order creation failed");
     }
-  };
+
+    const sessionId = data.paymentSessionId;
+
+    if (!sessionId) {
+      throw new Error("No payment session id received");
+    }
+
+    await loadCashfreeSdk();
+
+    const cashfree = new window.Cashfree({
+      mode:
+        import.meta.env.VITE_CASHFREE_ENV === "PRODUCTION"
+          ? "live"
+          : "sandbox",
+    });
+
+    cashfree.checkout({
+      paymentSessionId: sessionId,
+      redirectTarget: "_self",
+    });
+
+  } catch (error) {
+    console.error("Payment error:", error);
+    alert("Failed to start payment. Please try again.");
+  } finally {
+    setLoading(null);
+  }
+};
+
   // ─── END CASHFREE (original) ───────────────────────────────────────────────
 
   // ─── PLANS (original data + display extras) ───────────────────────────────

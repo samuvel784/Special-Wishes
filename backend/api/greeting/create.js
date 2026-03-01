@@ -11,18 +11,26 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  // ✅ Only allow POST
+  // ✅ Allow only POST
   if (req.method !== "POST") {
-    return res.status(405).json({ message: "Method Not Allowed" });
+    return res.status(405).json({
+      success: false,
+      message: "Method Not Allowed",
+    });
   }
 
   try {
     const { title, expiry, files = [] } = req.body;
 
+    // ✅ Validate required fields
     if (!expiry) {
-      return res.status(400).json({ error: "expiry required" });
+      return res.status(400).json({
+        success: false,
+        message: "Expiry is required",
+      });
     }
 
+    // ✅ Insert into Supabase
     const { data, error } = await supabase
       .from("greetings")
       .insert([
@@ -34,17 +42,28 @@ export default async function handler(req, res) {
         },
       ])
       .select()
-      .maybeSingle();
+      .single();
 
     if (error) {
       console.error("Supabase insert error:", error);
-      return res.status(500).json({ error: "Failed to create greeting" });
+      return res.status(500).json({
+        success: false,
+        message: "Failed to create greeting",
+      });
     }
 
-    return res.status(200).json({ id: data.id });
+    // ✅ Success response
+    return res.status(200).json({
+      success: true,
+      data,
+    });
 
   } catch (err) {
     console.error("Create greeting error:", err);
-    return res.status(500).json({ error: "Server error" });
+
+    return res.status(500).json({
+      success: false,
+      message: "Server error",
+    });
   }
 }

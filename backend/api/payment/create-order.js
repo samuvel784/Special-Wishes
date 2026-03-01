@@ -1,42 +1,77 @@
 export default async function handler(req, res) {
-  // ✅ CORS headers
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  // ✅ Handle preflight request
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
-  // ✅ Allow only POST
   if (req.method !== "POST") {
-    return res.status(405).json({ message: "Method Not Allowed" });
+    return res.status(405).json({
+      success: false,
+      message: "Method Not Allowed",
+    });
   }
 
   try {
-    const { amount } = req.body;
+    const { amount, customerName, customerEmail, customerPhone } = req.body;
 
-    if (!amount) {
+    if (!amount || !customerEmail || !customerPhone) {
       return res.status(400).json({
         success: false,
-        message: "Amount is required",
+        message: "Missing required fields",
       });
     }
 
     const orderId = "order_" + Date.now();
 
+    const cashfreeResponse = await fetch(
+      "https://api.cashfree.com/pg/orders",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-client-id": process.env.CASHFREE_APP_ID,
+          "x-client-secret": process.env.CASHFREE_SECRET_KEY,
+          "x-api-version": "2023-08-01",
+        },
+        body: JSON.stringify({
+          order_id: orderId,
+          order_amount: amount,
+          order_currency: "INR",
+          customer_details: {
+            customer_id: "cust_" + Date.now(),
+            customer_name: customerName || "Customer",
+            customer_email: customerEmail,
+            customer_phone: customerPhone,
+          },
+        }),
+      }
+    );
+
+    const data = await cashfreeResponse.json();
+
+    if (!cashfreeResponse.ok) {
+      console.error("Cashfree error:", data);
+      return res.status(500).json({
+        success: false,
+        message: data.message || "Cashfree order creation failed",
+      });
+    }
+
     return res.status(200).json({
-  success: true,
-  orderId: order_id,
-  paymentSessionId: session_id,
-});
+      success: true,
+      orderId: data.order_id,
+      paymentSessionId: data.payment_session_id,
+    });
+
   } catch (error) {
     console.error("Create Order Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Failed to create order",
+      message: "Server error while creating order",
     });
   }
 }
