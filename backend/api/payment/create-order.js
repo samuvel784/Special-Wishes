@@ -1,4 +1,14 @@
 export default async function handler(req, res) {
+  // ---- CORS HEADERS ----
+  res.setHeader("Access-Control-Allow-Origin", process.env.FRONTEND_URL);
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  // Handle preflight request
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
     return res.status(405).json({ message: "Method Not Allowed" });
   }
@@ -8,10 +18,6 @@ export default async function handler(req, res) {
 
     if (!amount || !customerEmail || !customerPhone) {
       return res.status(400).json({ message: "Missing required fields" });
-    }
-
-    if (!process.env.CASHFREE_APP_ID || !process.env.CASHFREE_SECRET_KEY) {
-      return res.status(500).json({ message: "Payment configuration missing" });
     }
 
     const orderId = "order_" + Date.now();
