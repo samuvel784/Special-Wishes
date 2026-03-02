@@ -6,7 +6,6 @@ export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
-  console.log("RETURN URL TEST:", "https://special-wishes-kohl.vercel.app/premiumsuccess?order_id={order_id}");
 
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -24,6 +23,8 @@ export default async function handler(req, res) {
         message: "Missing required fields",
       });
     }
+
+    console.log("BACKEND VERSION WITH RETURN_URL ACTIVE");
 
     const orderId = "order_" + Date.now();
 
