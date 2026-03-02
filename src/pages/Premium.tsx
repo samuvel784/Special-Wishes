@@ -75,6 +75,7 @@ const handleActivatePlan = async (
     }
 
     const sessionId = data.paymentSessionId;
+    console.log("VITE_CASHFREE_ENV:", import.meta.env.VITE_CASHFREE_ENV);
 
     if (!sessionId) {
       throw new Error("No payment session id received");
@@ -83,11 +84,8 @@ const handleActivatePlan = async (
     await loadCashfreeSdk();
 
     const cashfree = new window.Cashfree({
-      mode:
-        import.meta.env.VITE_CASHFREE_ENV === "PRODUCTION"
-          ? "live"
-          : "sandbox",
-    });
+  mode: "live",
+});
 
     cashfree.checkout({
       paymentSessionId: sessionId,
