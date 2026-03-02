@@ -24,13 +24,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // 🔍 DEBUG: Check which key is being used
-    const secretKeyPreview = process.env.CASHFREE_SECRET_KEY
-      ? process.env.CASHFREE_SECRET_KEY.substring(0, 20)
-      : "NOT FOUND";
-
-    console.log("Using CASHFREE_SECRET_KEY (preview):", secretKeyPreview);
-
     const orderId = "order_" + Date.now();
 
     const cashfreeResponse = await fetch(
@@ -53,19 +46,23 @@ export default async function handler(req, res) {
             customer_email: customerEmail,
             customer_phone: customerPhone,
           },
+          order_meta: {
+            return_url:
+              "https://special-wishes-kohl.vercel.app/premiumsuccess?order_id={order_id}",
+            notify_url:
+              "https://specialwishes-backend.vercel.app/api/payment/webhook",
+          },
         }),
       }
     );
 
     const data = await cashfreeResponse.json();
 
-    // 🔍 DEBUG: Log full response
     console.log("Cashfree HTTP Status:", cashfreeResponse.status);
     console.log("Cashfree Full Response:", JSON.stringify(data, null, 2));
     console.log("Payment Session ID:", data.payment_session_id);
 
     if (!cashfreeResponse.ok) {
-      console.error("Cashfree error:", data);
       return res.status(500).json({
         success: false,
         message: data.message || "Cashfree order creation failed",
