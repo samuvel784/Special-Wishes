@@ -27,15 +27,16 @@ const Premium = () => {
                 `${import.meta.env.VITE_API_BASE}/api/payment/create-order`;
 
   const loadCashfreeSdk = (): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      if (window.Cashfree) { resolve(); return; }
-      const script = document.createElement("script");
-      script.src     = "https://sdk.cashfree.com/js/ui/2.0.0/cashfree.js";
-      script.onload  = () => resolve();
-      script.onerror = () => reject(new Error("Failed to load Cashfree SDK"));
-      document.body.appendChild(script);
-    });
-  };
+  return new Promise((resolve, reject) => {
+    if (window.Cashfree) { resolve(); return; }
+
+    const script = document.createElement("script");
+    script.src = "https://sdk.cashfree.com/js/ui/2.0.0/cashfree.prod.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Failed to load Cashfree SDK"));
+    document.body.appendChild(script);
+  });
+};
 
   
     
@@ -68,7 +69,8 @@ const handleActivatePlan = async (
       }
     );
 
-    const data = await response.json();
+const data = await response.json();
+    
 
     if (!response.ok || !data.success) {
       throw new Error(data?.message || "Order creation failed");
@@ -87,10 +89,10 @@ const handleActivatePlan = async (
   mode: "live",
 });
 
-    cashfree.checkout({
-      paymentSessionId: sessionId,
-      redirectTarget: "_self",
-    });
+cashfree.checkout({
+  paymentSessionId: sessionId,
+  redirectTarget: "_self",
+});
 
   } catch (error) {
     console.error("Payment error:", error);
