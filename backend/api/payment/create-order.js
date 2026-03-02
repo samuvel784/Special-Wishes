@@ -24,6 +24,13 @@ export default async function handler(req, res) {
       });
     }
 
+    // 🔍 DEBUG: Check which key is being used
+    const secretKeyPreview = process.env.CASHFREE_SECRET_KEY
+      ? process.env.CASHFREE_SECRET_KEY.substring(0, 20)
+      : "NOT FOUND";
+
+    console.log("Using CASHFREE_SECRET_KEY (preview):", secretKeyPreview);
+
     const orderId = "order_" + Date.now();
 
     const cashfreeResponse = await fetch(
@@ -51,6 +58,11 @@ export default async function handler(req, res) {
     );
 
     const data = await cashfreeResponse.json();
+
+    // 🔍 DEBUG: Log full response
+    console.log("Cashfree HTTP Status:", cashfreeResponse.status);
+    console.log("Cashfree Full Response:", JSON.stringify(data, null, 2));
+    console.log("Payment Session ID:", data.payment_session_id);
 
     if (!cashfreeResponse.ok) {
       console.error("Cashfree error:", data);
