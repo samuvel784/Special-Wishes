@@ -1,10 +1,10 @@
 export default async function handler(req, res) {
-  // ---- CORS HEADERS ----
-  res.setHeader("Access-Control-Allow-Origin", process.env.FRONTEND_URL);
+  // --- CORS HEADERS ---
+  res.setHeader("Access-Control-Allow-Origin", "https://special-wishes-kohl.vercel.app");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  // Handle preflight request
+  // --- Handle Preflight ---
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
@@ -41,7 +41,7 @@ export default async function handler(req, res) {
           customer_phone: customerPhone
         },
         order_meta: {
-          return_url: `${process.env.FRONTEND_URL}/payment-status?order_id={order_id}`
+          return_url: "https://special-wishes-kohl.vercel.app/payment-status?order_id={order_id}"
         }
       })
     });
