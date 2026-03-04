@@ -85,9 +85,10 @@ const data = await response.json();
 
     await loadCashfreeSdk();
 
-    const cashfree = new window.Cashfree({
-  mode: "live",
+   const cashfree = new window.Cashfree({
+  mode: "production",
 });
+
 
 cashfree.checkout({
   paymentSessionId: sessionId,
