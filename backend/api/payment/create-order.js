@@ -77,9 +77,8 @@ export default async function handler(req, res) {
             customer_phone: customerPhone,
           },
           order_meta: {
-            return_url:
-              "https://special-wishes-kohl.vercel.app/payment-status?order_id={order_id}",
-          },
+        return_url: "https://special-wishes-kohl.vercel.app/premium-success?order_id={order_id}"
+}
         }),
       }
     );
