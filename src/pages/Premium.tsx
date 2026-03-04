@@ -110,7 +110,7 @@ cashfree.checkout({
     {
       id:          "starter",
       name:        "Starter Plan",
-      price:       5,
+      price:       1,
       tokens:      100,
       description: "Perfect for a single magical wish",
       isPopular:   false,
@@ -127,7 +127,7 @@ cashfree.checkout({
     {
       id:          "pro",
       name:        "Pro Plan",
-      price:       20,
+      price:       2,
       tokens:      400,
       description: "Best for multiple celebrations",
       isPopular:   true,
