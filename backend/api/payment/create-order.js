@@ -14,7 +14,11 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { amount, customerName, customerEmail, customerPhone } = req.body;
+    const body = typeof req.body === "string"
+  ? JSON.parse(req.body)
+  : req.body || {};
+
+const { amount, customerName, customerEmail, customerPhone } = body;
 
     if (!amount || !customerEmail || !customerPhone) {
       return res.status(400).json({ message: "Missing required fields" });
@@ -53,6 +57,7 @@ export default async function handler(req, res) {
         message: data.message || "Cashfree API error"
       });
     }
+    console.log("ENV:", process.env.CASHFREE_APP_ID);
 
     return res.status(200).json({
       success: true,
