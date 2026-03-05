@@ -77,13 +77,12 @@ export default async function handler(req, res) {
     // ===========================
 
     if (data.order_status !== "PAID") {
-      return res.status(400).json({
+      return res.status(200).json({
         success: false,
-        message: "Payment not completed",
+        message: "Payment not completed yet",
       });
     }
 
-    // Convert amount to number
     const amount = Number(data.order_amount);
 
     let tokens = 0;
@@ -105,11 +104,15 @@ export default async function handler(req, res) {
     // CHECK DUPLICATE ORDER
     // ===========================
 
-    const { data: existing } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from("token_transactions")
       .select("id")
       .eq("order_id", orderId)
-      .single();
+      .maybeSingle();
+
+    if (existingError) {
+      console.error("Supabase check error:", existingError);
+    }
 
     if (existing) {
       return res.status(200).json({
