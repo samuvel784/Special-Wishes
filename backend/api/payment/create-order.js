@@ -1,7 +1,5 @@
 export default async function handler(req, res) {
-  // ==============================
-  // CORS CONFIGURATION
-  // ==============================
+
   res.setHeader(
     "Access-Control-Allow-Origin",
     "https://special-wishes-kohl.vercel.app"
@@ -18,9 +16,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    // ==============================
-    // SAFE BODY PARSE
-    // ==============================
+
     const body =
       typeof req.body === "string"
         ? JSON.parse(req.body)
@@ -28,35 +24,9 @@ export default async function handler(req, res) {
 
     const { amount, customerName, customerEmail, customerPhone } = body;
 
-    // ==============================
-    // VALIDATION
-    // ==============================
-    if (!amount || !customerEmail || !customerPhone) {
-      return res.status(400).json({
-        message: "Amount, email and phone are required",
-      });
-    }
-
-    const numericAmount = Number(amount);
-
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      return res.status(400).json({
-        message: "Invalid amount value",
-      });
-    }
-
-    if (!process.env.CASHFREE_APP_ID || !process.env.CASHFREE_SECRET_KEY) {
-      return res.status(500).json({
-        message: "Cashfree environment variables not configured",
-      });
-    }
-
-    // ==============================
-    // CREATE UNIQUE ORDER
-    // ==============================
     const orderId = "order_" + Date.now();
 
-    const cashfreeResponse = await fetch(
+    const response = await fetch(
       "https://api.cashfree.com/pg/orders",
       {
         method: "POST",
@@ -68,49 +38,36 @@ export default async function handler(req, res) {
         },
         body: JSON.stringify({
           order_id: orderId,
-          order_amount: numericAmount,
+          order_amount: amount,
           order_currency: "INR",
           customer_details: {
             customer_id: "cust_" + Date.now(),
-            customer_name: customerName || "Customer",
+            customer_name: customerName,
             customer_email: customerEmail,
             customer_phone: customerPhone,
           },
           order_meta: {
             return_url:
-              "https://special-wishes-kohl.vercel.app/premium-success?order_id={order_id}",
+              "https://special-wishes-kohl.vercel.app/payment-success?order_id={order_id}",
           },
         }),
       }
     );
 
-    const data = await cashfreeResponse.json();
+    const data = await response.json();
 
-    // ==============================
-    // HANDLE CASHFREE ERROR
-    // ==============================
-    if (!cashfreeResponse.ok) {
-      console.error("Cashfree API Error:", data);
-      return res.status(cashfreeResponse.status).json({
-        success: false,
-        message: data.message || "Cashfree API error",
-      });
-    }
-
-    // ==============================
-    // SUCCESS
-    // ==============================
     return res.status(200).json({
       success: true,
       orderId: data.order_id,
       paymentSessionId: data.payment_session_id,
     });
+
   } catch (error) {
-    console.error("Create Order Internal Error:", error);
+
+    console.error(error);
 
     return res.status(500).json({
-      success: false,
-      message: "Internal server error",
+      message: "Create order failed",
     });
   }
 }

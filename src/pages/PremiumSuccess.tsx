@@ -48,7 +48,7 @@ export default function PremiumSuccess() {
       }
 
       try {
-        const backendUrl = import.meta.env.VITE_API_BASE;
+        const backendUrl = import.meta.env.VITE_API_BASE || "https://special-wishes-backend.vercel.app";
         const verifyUrl = `${backendUrl}/api/payment/verify`;
         
         console.log("🌐 Backend URL:", backendUrl);
@@ -57,16 +57,15 @@ export default function PremiumSuccess() {
 
         // 2. Send verification request
         const response = await fetch(verifyUrl, {
-          method: "POST",
-          headers: { 
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ 
-            orderId: orderId,
-            userId: session.user.id 
-          }),
-        });
-
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    orderId,
+    userId: session.user.id
+  })
+});
         console.log("📥 Response status:", response.status);
 
         if (!response.ok) {
@@ -76,6 +75,7 @@ export default function PremiumSuccess() {
         }
 
         const data = await response.json();
+        console.log("🔎 Verification result:", data);
         console.log("📊 Response data:", data);
 
         if (data.success) {
@@ -105,8 +105,8 @@ export default function PremiumSuccess() {
 
     // Add a small delay to ensure Cashfree has time to process
     setTimeout(() => {
-      verifyPayment();
-    }, 2000);
+  verifyPayment();
+}, 5000);
   }, [orderId, navigate]);
 
   return (

@@ -40,7 +40,7 @@ export const TermsSection = () => {
         <div>
           <h3 className="font-semibold text-lg mb-2">2. Eligibility</h3>
           <p>
-            You must be at least 13 years old to use this service. By using the
+            You must be at least 15 years old to use this service. By using the
             platform, you confirm that you meet this requirement.
           </p>
         </div>
@@ -157,7 +157,7 @@ export const TermsSection = () => {
           <p>
             For questions regarding these Terms & Conditions, contact:
             <br />
-            📧 your-email@example.com
+            📧 samuvel072@gmail.com
           </p>
         </div>
 
