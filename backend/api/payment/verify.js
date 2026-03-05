@@ -7,13 +7,12 @@ const supabase = createClient(
 
 export default async function handler(req, res) {
 
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    "https://special-wishes-kohl.vercel.app"
-  );
+  // ✅ CORS HEADERS
+  res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
+  // ✅ PREFLIGHT REQUEST
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
@@ -29,46 +28,40 @@ export default async function handler(req, res) {
     if (!orderId || !userId) {
       return res.status(400).json({
         success: false,
-        message: "orderId and userId required"
+        message: "Missing orderId or userId"
       });
     }
 
-    /* -------------------------------- */
-    /* 1️⃣ Check payment record */
-    /* -------------------------------- */
+    /* -------- GET PAYMENT -------- */
 
-    const { data: payment, error: paymentError } = await supabase
+    const { data: payment } = await supabase
       .from("payments")
       .select("*")
       .eq("order_id", orderId)
       .single();
 
-    if (paymentError || !payment) {
+    if (!payment) {
       return res.status(404).json({
         success: false,
         message: "Payment not found"
       });
     }
 
-    /* -------------------------------- */
-    /* 2️⃣ Decide tokens */
-    /* -------------------------------- */
+    /* -------- TOKEN LOGIC -------- */
 
-    let tokensToAdd = 0;
+    let tokens = 0;
 
-    if (payment.amount == 1) tokensToAdd = 110;
-    if (payment.amount == 2) tokensToAdd = 450;
+    if (payment.amount == 1) tokens = 110;
+    if (payment.amount == 2) tokens = 450;
 
-    if (tokensToAdd === 0) {
+    if (tokens === 0) {
       return res.status(400).json({
         success: false,
         message: "Invalid payment amount"
       });
     }
 
-    /* -------------------------------- */
-    /* 3️⃣ Get current tokens */
-    /* -------------------------------- */
+    /* -------- GET USER TOKENS -------- */
 
     const { data: profile } = await supabase
       .from("profiles")
@@ -76,40 +69,36 @@ export default async function handler(req, res) {
       .eq("id", userId)
       .single();
 
-    const currentTokens = profile?.tokens || 0;
-    const newBalance = currentTokens + tokensToAdd;
+    const current = profile?.tokens || 0;
+    const newBalance = current + tokens;
 
-    /* -------------------------------- */
-    /* 4️⃣ Update token balance */
-    /* -------------------------------- */
+    /* -------- UPDATE TOKENS -------- */
 
     await supabase
       .from("profiles")
       .update({ tokens: newBalance })
       .eq("id", userId);
 
-    /* -------------------------------- */
-    /* 5️⃣ Save transaction */
-    /* -------------------------------- */
+    /* -------- SAVE TRANSACTION -------- */
 
     await supabase
       .from("token_transactions")
       .insert({
         user_id: userId,
         transaction_type: "purchase",
-        amount: tokensToAdd,
+        amount: tokens,
         balance_after: newBalance,
         order_id: orderId
       });
 
     return res.status(200).json({
       success: true,
-      tokensAdded: tokensToAdd
+      tokensAdded: tokens
     });
 
   } catch (error) {
 
-    console.error("VERIFY ERROR:", error);
+    console.error(error);
 
     return res.status(500).json({
       success: false,
