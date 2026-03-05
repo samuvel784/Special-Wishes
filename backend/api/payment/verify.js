@@ -1,82 +1,100 @@
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
-
 export default async function handler(req, res) {
 
+  // ==============================
+  // CORS
+  // ==============================
+  res.setHeader(
+    "Access-Control-Allow-Origin",
+    "https://special-wishes-kohl.vercel.app"
+  );
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
-    return res.status(405).json({ message: "Method Not Allowed" });
+    return res
+      .status(405)
+      .json({ success: false, message: "Method Not Allowed" });
   }
 
   try {
 
-    const { orderId, userId, tokens, amount } = req.body;
+    // ==============================
+    // SAFE BODY PARSE
+    // ==============================
+    const body =
+      typeof req.body === "string"
+        ? JSON.parse(req.body)
+        : req.body || {};
 
-    if (!orderId || !userId) {
+    const { orderId } = body;
+
+    if (!orderId) {
       return res.status(400).json({
         success: false,
-        message: "Missing orderId or userId"
+        message: "Order ID is required",
       });
     }
 
-    /* Get current tokens */
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("tokens")
-      .eq("id", userId)
-      .single();
+    console.log("Verifying order:", orderId);
 
-    if (profileError) {
-      throw profileError;
+    // ==============================
+    // CALL CASHFREE
+    // ==============================
+    const response = await fetch(
+      `https://api.cashfree.com/pg/orders/${orderId}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "x-client-id": process.env.CASHFREE_APP_ID,
+          "x-client-secret": process.env.CASHFREE_SECRET_KEY,
+          "x-api-version": "2023-08-01",
+        },
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Cashfree verify error:", data);
+
+      return res.status(400).json({
+        success: false,
+        message: "Failed to verify payment",
+      });
     }
 
-    const currentTokens = profile.tokens || 0;
-    const newTokens = currentTokens + tokens;
+    console.log("Cashfree order status:", data.order_status);
+    console.log("Cashfree amount:", data.order_amount);
 
-    /* Update tokens in profiles */
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({ tokens: newTokens })
-      .eq("id", userId);
+    // ==============================
+    // PAYMENT SUCCESS
+    // ==============================
+    if (data.order_status === "PAID") {
 
-    if (updateError) {
-      throw updateError;
+      return res.status(200).json({
+        success: true,
+        amount: data.order_amount,
+        message: "Payment verified successfully",
+      });
     }
 
-    /* Insert payment record */
-    await supabase.from("payments").insert({
-      order_id: orderId,
-      user_id: userId,
-      amount: amount,
-      tokens_purchased: tokens,
-      payment_status: "success",
-      payment_gateway: "cashfree"
-    });
-
-    /* Insert token transaction */
-    await supabase.from("token_transactions").insert({
-      user_id: userId,
-      transaction_type: "credit",
-      amount: tokens,
-      balance_after: newTokens,
-      order_id: orderId
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Payment verified and tokens added"
+    return res.status(400).json({
+      success: false,
+      message: "Payment not completed",
     });
 
   } catch (error) {
 
-    console.error("VERIFY ERROR:", error);
+    console.error("Verify Payment Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Verification failed"
+      message: "Verification failed",
     });
   }
 }
