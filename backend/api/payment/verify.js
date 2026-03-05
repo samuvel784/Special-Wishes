@@ -4,6 +4,7 @@
 import { supabase } from "../../services/supabaseClient.js";
 
 export default async function handler(req, res) {
+
   // ==============================
   // CORS HEADERS - FIXED
   // ==============================
@@ -13,16 +14,16 @@ export default async function handler(req, res) {
     'http://localhost:5000',
     'http://localhost:8080'
   ];
-
+  
   const origin = req.headers.origin;
-
+  
   if (allowedOrigins.includes(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
   } else {
     // Fallback to production domain
     res.setHeader('Access-Control-Allow-Origin', 'https://special-wishes-kohl.vercel.app');
   }
-
+  
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
@@ -41,6 +42,7 @@ export default async function handler(req, res) {
   }
 
   try {
+
     // ==============================
     // PARSE REQUEST BODY
     // ==============================
@@ -55,10 +57,17 @@ export default async function handler(req, res) {
     console.log("User ID:", userId);
 
     // Validate required fields
-    if (!orderId || !userId) {
+    if (!orderId) {
       return res.status(400).json({
         success: false,
-        message: "Order ID and User ID are required",
+        message: "Order ID is required",
+      });
+    }
+
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: "User ID is required",
       });
     }
 
@@ -66,7 +75,7 @@ export default async function handler(req, res) {
     // VERIFY PAYMENT WITH CASHFREE
     // ==============================
     console.log("🔍 Verifying payment with Cashfree...");
-
+    
     const cashfreeResponse = await fetch(
       `https://api.cashfree.com/pg/orders/${orderId}`,
       {
@@ -109,7 +118,17 @@ export default async function handler(req, res) {
     // CALCULATE TOKENS
     // ==============================
     const amount = parseFloat(cashfreeData.order_amount);
-    let tokensToAdd = calculateTokens(amount);
+    let tokensToAdd = 0;
+
+    // Map payment amount to tokens
+    if (amount === 1) {
+      tokensToAdd = 100;  // Starter Plan: ₹1 = 100 tokens
+    } else if (amount === 2) {
+      tokensToAdd = 400;  // Pro Plan: ₹2 = 400 tokens
+    } else {
+      // Fallback: 100 tokens per rupee
+      tokensToAdd = Math.floor(amount * 100);
+    }
 
     console.log("💰 Tokens to add:", tokensToAdd);
 
@@ -117,7 +136,7 @@ export default async function handler(req, res) {
     // CHECK FOR DUPLICATE PAYMENT
     // ==============================
     console.log("🔍 Checking for existing payment...");
-
+    
     const { data: existingPayment, error: checkError } = await supabase
       .from("payments")
       .select("id, payment_status")
@@ -126,10 +145,7 @@ export default async function handler(req, res) {
 
     if (checkError) {
       console.error("❌ Error checking existing payment:", checkError);
-      return res.status(500).json({
-        success: false,
-        message: `Database error: ${checkError.message}`,
-      });
+      throw new Error(`Database error: ${checkError.message}`);
     }
 
     if (existingPayment && existingPayment.payment_status === "success") {
@@ -219,6 +235,7 @@ export default async function handler(req, res) {
     });
 
   } catch (error) {
+
     console.error("💥 Verify Payment Error:", error);
 
     return res.status(500).json({
@@ -226,19 +243,5 @@ export default async function handler(req, res) {
       message: error.message || "Verification failed",
       error: error.toString(),
     });
-  }
-}
-
-// ==============================
-// FUNCTION TO CALCULATE TOKENS
-// ==============================
-function calculateTokens(amount) {
-  if (amount === 1) {
-    return 100;  // Starter Plan: ₹1 = 100 tokens
-  } else if (amount === 2) {
-    return 400;  // Pro Plan: ₹2 = 400 tokens
-  } else {
-    // Fallback: 100 tokens per rupee
-    return Math.floor(amount * 100);
   }
 }
