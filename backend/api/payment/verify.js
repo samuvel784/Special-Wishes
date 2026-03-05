@@ -30,7 +30,7 @@ export default async function handler(req, res) {
         ? JSON.parse(req.body)
         : req.body || {};
 
-    const { orderId, userId } = body;
+    const { orderId } = body;
 
     if (!orderId) {
       return res.status(400).json({
@@ -76,57 +76,12 @@ export default async function handler(req, res) {
     // ==============================
     if (data.order_status === "PAID") {
 
-  const { userId } = body;
-
-  if (!userId) {
-    return res.status(400).json({
-      success: false,
-      message: "User ID missing",
-    });
-  }
-
-  const tokens = data.order_amount == 1 ? 110 : 450;
-
-  // Import supabase client
-  const { createClient } = await import("@supabase/supabase-js");
-
-  const supabase = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-  );
-
-  // Get current tokens
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tokens")
-    .eq("id", userId)
-    .single();
-
-  const currentTokens = profile?.tokens || 0;
-  const newTokens = currentTokens + tokens;
-
-  // Update tokens
-  await supabase
-    .from("profiles")
-    .update({ tokens: newTokens })
-    .eq("id", userId);
-
-  // Save transaction
-  await supabase
-    .from("token_transactions")
-    .insert({
-      user_id: userId,
-      tokens_added: tokens,
-      order_id: orderId,
-      type: "purchase",
-    });
-
-  return res.status(200).json({
-    success: true,
-    tokensAdded: tokens,
-    message: "Payment verified and tokens added",
-  });
-}
+      return res.status(200).json({
+        success: true,
+        amount: data.order_amount,
+        message: "Payment verified successfully",
+      });
+    }
 
     return res.status(400).json({
       success: false,
