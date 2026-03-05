@@ -1,20 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
-
-// ==============================
-// SUPABASE CLIENT
-// ==============================
-
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
-
 export default async function handler(req, res) {
 
   // ==============================
   // CORS
   // ==============================
-
   res.setHeader(
     "Access-Control-Allow-Origin",
     "https://special-wishes-kohl.vercel.app"
@@ -37,18 +25,17 @@ export default async function handler(req, res) {
     // ==============================
     // SAFE BODY PARSE
     // ==============================
-
     const body =
       typeof req.body === "string"
         ? JSON.parse(req.body)
         : req.body || {};
 
-    const { orderId, userId } = body;
+    const { orderId } = body;
 
-    if (!orderId || !userId) {
+    if (!orderId) {
       return res.status(400).json({
         success: false,
-        message: "Order ID and User ID are required",
+        message: "Order ID is required",
       });
     }
 
@@ -57,7 +44,6 @@ export default async function handler(req, res) {
     // ==============================
     // CALL CASHFREE
     // ==============================
-
     const response = await fetch(
       `https://api.cashfree.com/pg/orders/${orderId}`,
       {
@@ -83,90 +69,23 @@ export default async function handler(req, res) {
     }
 
     console.log("Cashfree order status:", data.order_status);
-    console.log("Cashfree order amount:", data.order_amount);
+    console.log("Cashfree amount:", data.order_amount);
 
     // ==============================
-    // CHECK PAYMENT STATUS
+    // PAYMENT SUCCESS
     // ==============================
+    if (data.order_status === "PAID") {
 
-    if (data.order_status !== "PAID") {
-      return res.status(400).json({
-        success: false,
-        message: "Payment not completed",
-      });
-    }
-
-    // ==============================
-    // TOKEN CALCULATION
-    // ==============================
-
-    const amount = Number(data.order_amount);
-
-    let tokens = 0;
-
-    if (amount === 1) {
-      tokens = 100;
-    }
-
-    if (amount === 2) {
-      tokens = 400;
-    }
-
-    if (tokens === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid purchase amount",
-      });
-    }
-
-    // ==============================
-    // CHECK DUPLICATE ORDER
-    // ==============================
-
-    const { data: existing } = await supabase
-      .from("token_transactions")
-      .select("id")
-      .eq("order_id", orderId)
-      .maybeSingle();
-
-    if (existing) {
       return res.status(200).json({
         success: true,
-        message: "Order already processed",
+        amount: data.order_amount,
+        message: "Payment verified successfully",
       });
     }
 
-    // ==============================
-    // INSERT TOKENS
-    // ==============================
-
-    const { error } = await supabase
-      .from("token_transactions")
-      .insert([
-        {
-          user_id: userId,
-          tokens: tokens,
-          order_id: orderId,
-        },
-      ]);
-
-    if (error) {
-      console.error("Supabase insert error:", error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Failed to add tokens",
-      });
-    }
-
-    // ==============================
-    // SUCCESS
-    // ==============================
-
-    return res.status(200).json({
-      success: true,
-      tokensAdded: tokens,
-      message: "Payment verified and tokens added",
+    return res.status(400).json({
+      success: false,
+      message: "Payment not completed",
     });
 
   } catch (error) {
