@@ -7,12 +7,11 @@ const supabase = createClient(
 
 export default async function handler(req, res) {
 
-  // ✅ CORS HEADERS
+  // CORS FIX
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
-  // ✅ PREFLIGHT REQUEST
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
@@ -23,86 +22,78 @@ export default async function handler(req, res) {
 
   try {
 
-    const { orderId, userId } = req.body;
+    const { orderId, userId, amount } = req.body;
 
     if (!orderId || !userId) {
       return res.status(400).json({
         success: false,
-        message: "Missing orderId or userId"
+        message: "Missing orderId or userId",
       });
     }
-
-    /* -------- GET PAYMENT -------- */
-
-    const { data: payment } = await supabase
-      .from("payments")
-      .select("*")
-      .eq("order_id", orderId)
-      .single();
-
-    if (!payment) {
-      return res.status(404).json({
-        success: false,
-        message: "Payment not found"
-      });
-    }
-
-    /* -------- TOKEN LOGIC -------- */
 
     let tokens = 0;
 
-    if (payment.amount == 1) tokens = 110;
-    if (payment.amount == 2) tokens = 450;
+    if (amount === 1) tokens = 110;
+    if (amount === 2) tokens = 450;
 
     if (tokens === 0) {
       return res.status(400).json({
         success: false,
-        message: "Invalid payment amount"
+        message: "Invalid amount",
       });
     }
 
-    /* -------- GET USER TOKENS -------- */
-
-    const { data: profile } = await supabase
+    // get current tokens
+    const { data: profile, error: profileError } = await supabase
       .from("profiles")
       .select("tokens")
       .eq("id", userId)
       .single();
 
-    const current = profile?.tokens || 0;
-    const newBalance = current + tokens;
+    if (profileError) {
+      return res.status(500).json({
+        success: false,
+        message: "User not found",
+      });
+    }
 
-    /* -------- UPDATE TOKENS -------- */
+    const newTokens = (profile.tokens || 0) + tokens;
 
-    await supabase
+    // update tokens
+    const { error: updateError } = await supabase
       .from("profiles")
-      .update({ tokens: newBalance })
+      .update({ tokens: newTokens })
       .eq("id", userId);
 
-    /* -------- SAVE TRANSACTION -------- */
-
-    await supabase
-      .from("token_transactions")
-      .insert({
-        user_id: userId,
-        transaction_type: "purchase",
-        amount: tokens,
-        balance_after: newBalance,
-        order_id: orderId
+    if (updateError) {
+      return res.status(500).json({
+        success: false,
+        message: "Token update failed",
       });
+    }
+
+    // save transaction
+    await supabase.from("token_transactions").insert({
+      user_id: userId,
+      amount: tokens,
+      order_id: orderId,
+      type: "purchase",
+      balance_after: newTokens,
+    });
 
     return res.status(200).json({
       success: true,
-      tokensAdded: tokens
+      tokensAdded: tokens,
+      balance: newTokens,
     });
 
   } catch (error) {
 
-    console.error(error);
+    console.error("Verify Payment Error:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Verification failed"
+      message: "Verification failed",
     });
 
   }
