@@ -48,7 +48,7 @@ export default function PremiumSuccess() {
       }
 
       try {
-        const backendUrl = import.meta.env.VITE_BACKEND_URL || "https://specialwishes-backend.vercel.app";
+        const backendUrl = import.meta.env.VITE_API_BASE;
         const verifyUrl = `${backendUrl}/api/payment/verify`;
         
         console.log("🌐 Backend URL:", backendUrl);

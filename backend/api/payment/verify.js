@@ -1,10 +1,34 @@
 export default async function handler(req, res) {
+  // ==============================
+  // CORS
+  // ==============================
+  res.setHeader(
+    "Access-Control-Allow-Origin",
+    "https://special-wishes-kohl.vercel.app"
+  );
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   if (req.method !== "POST") {
-    return res.status(405).json({ success: false, message: "Method Not Allowed" });
+    return res
+      .status(405)
+      .json({ success: false, message: "Method Not Allowed" });
   }
 
   try {
-    const { orderId } = req.body;
+    // ==============================
+    // SAFE BODY PARSE
+    // ==============================
+    const body =
+      typeof req.body === "string"
+        ? JSON.parse(req.body)
+        : req.body || {};
+
+    const { orderId } = body;
 
     if (!orderId) {
       return res.status(400).json({
@@ -13,9 +37,11 @@ export default async function handler(req, res) {
       });
     }
 
-    // ===========================
-    // Call Cashfree to verify order
-    // ===========================
+    console.log("Verifying order:", orderId);
+
+    // ==============================
+    // CALL CASHFREE
+    // ==============================
     const response = await fetch(
       `https://api.cashfree.com/pg/orders/${orderId}`,
       {
@@ -33,6 +59,7 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       console.error("Cashfree verify error:", data);
+
       return res.status(400).json({
         success: false,
         message: "Failed to verify payment",
@@ -41,24 +68,26 @@ export default async function handler(req, res) {
 
     console.log("Cashfree order status:", data.order_status);
 
-    // ===========================
-    // Check payment status
-    // ===========================
+    // ==============================
+    // CHECK PAYMENT STATUS
+    // ==============================
     if (data.order_status === "PAID") {
-      // TODO: Add tokens to Supabase here
+      // TODO: Add tokens to Supabase here later
 
       return res.status(200).json({
         success: true,
         message: "Payment verified successfully",
       });
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: "Payment not completed",
-      });
     }
+
+    return res.status(400).json({
+      success: false,
+      message: "Payment not completed",
+    });
+
   } catch (error) {
     console.error("Verify Payment Error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Verification failed",

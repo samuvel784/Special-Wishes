@@ -19,7 +19,7 @@ export default async function handler(req, res) {
 
   try {
     // ==============================
-    // PARSE BODY SAFELY
+    // SAFE BODY PARSE
     // ==============================
     const body =
       typeof req.body === "string"
@@ -52,7 +52,7 @@ export default async function handler(req, res) {
     }
 
     // ==============================
-    // CREATE ORDER
+    // CREATE UNIQUE ORDER
     // ==============================
     const orderId = "order_" + Date.now();
 
@@ -77,8 +77,9 @@ export default async function handler(req, res) {
             customer_phone: customerPhone,
           },
           order_meta: {
-        return_url: "https://special-wishes-kohl.vercel.app/premium-success?order_id={order_id}"
-}
+            return_url:
+              "https://special-wishes-kohl.vercel.app/premium-success?order_id={order_id}",
+          },
         }),
       }
     );
@@ -89,15 +90,15 @@ export default async function handler(req, res) {
     // HANDLE CASHFREE ERROR
     // ==============================
     if (!cashfreeResponse.ok) {
-      console.error("Cashfree Error:", data);
+      console.error("Cashfree API Error:", data);
       return res.status(cashfreeResponse.status).json({
+        success: false,
         message: data.message || "Cashfree API error",
-        details: data,
       });
     }
 
     // ==============================
-    // SUCCESS RESPONSE
+    // SUCCESS
     // ==============================
     return res.status(200).json({
       success: true,
@@ -105,8 +106,10 @@ export default async function handler(req, res) {
       paymentSessionId: data.payment_session_id,
     });
   } catch (error) {
-    console.error("Create order internal error:", error);
+    console.error("Create Order Internal Error:", error);
+
     return res.status(500).json({
+      success: false,
       message: "Internal server error",
     });
   }
