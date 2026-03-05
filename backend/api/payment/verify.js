@@ -1,8 +1,12 @@
+import { createClient } from "@supabase/supabase-js";
+
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
+
 export default async function handler(req, res) {
 
-  // ==============================
-  // CORS
-  // ==============================
   res.setHeader(
     "Access-Control-Allow-Origin",
     "https://special-wishes-kohl.vercel.app"
@@ -15,86 +19,102 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== "POST") {
-    return res
-      .status(405)
-      .json({ success: false, message: "Method Not Allowed" });
+    return res.status(405).json({ message: "Method Not Allowed" });
   }
 
   try {
 
-    // ==============================
-    // SAFE BODY PARSE
-    // ==============================
-    const body =
-      typeof req.body === "string"
-        ? JSON.parse(req.body)
-        : req.body || {};
+    const { orderId, userId } = req.body;
 
-    const { orderId } = body;
-
-    if (!orderId) {
+    if (!orderId || !userId) {
       return res.status(400).json({
         success: false,
-        message: "Order ID is required",
+        message: "orderId and userId required"
       });
     }
 
-    console.log("Verifying order:", orderId);
+    /* -------------------------------- */
+    /* 1️⃣ Check payment record */
+    /* -------------------------------- */
 
-    // ==============================
-    // CALL CASHFREE
-    // ==============================
-    const response = await fetch(
-      `https://api.cashfree.com/pg/orders/${orderId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          "x-client-id": process.env.CASHFREE_APP_ID,
-          "x-client-secret": process.env.CASHFREE_SECRET_KEY,
-          "x-api-version": "2023-08-01",
-        },
-      }
-    );
+    const { data: payment, error: paymentError } = await supabase
+      .from("payments")
+      .select("*")
+      .eq("order_id", orderId)
+      .single();
 
-    const data = await response.json();
+    if (paymentError || !payment) {
+      return res.status(404).json({
+        success: false,
+        message: "Payment not found"
+      });
+    }
 
-    if (!response.ok) {
-      console.error("Cashfree verify error:", data);
+    /* -------------------------------- */
+    /* 2️⃣ Decide tokens */
+    /* -------------------------------- */
 
+    let tokensToAdd = 0;
+
+    if (payment.amount == 1) tokensToAdd = 110;
+    if (payment.amount == 2) tokensToAdd = 450;
+
+    if (tokensToAdd === 0) {
       return res.status(400).json({
         success: false,
-        message: "Failed to verify payment",
+        message: "Invalid payment amount"
       });
     }
 
-    console.log("Cashfree order status:", data.order_status);
-    console.log("Cashfree amount:", data.order_amount);
+    /* -------------------------------- */
+    /* 3️⃣ Get current tokens */
+    /* -------------------------------- */
 
-    // ==============================
-    // PAYMENT SUCCESS
-    // ==============================
-    if (data.order_status === "PAID") {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("tokens")
+      .eq("id", userId)
+      .single();
 
-      return res.status(200).json({
-        success: true,
-        amount: data.order_amount,
-        message: "Payment verified successfully",
+    const currentTokens = profile?.tokens || 0;
+    const newBalance = currentTokens + tokensToAdd;
+
+    /* -------------------------------- */
+    /* 4️⃣ Update token balance */
+    /* -------------------------------- */
+
+    await supabase
+      .from("profiles")
+      .update({ tokens: newBalance })
+      .eq("id", userId);
+
+    /* -------------------------------- */
+    /* 5️⃣ Save transaction */
+    /* -------------------------------- */
+
+    await supabase
+      .from("token_transactions")
+      .insert({
+        user_id: userId,
+        transaction_type: "purchase",
+        amount: tokensToAdd,
+        balance_after: newBalance,
+        order_id: orderId
       });
-    }
 
-    return res.status(400).json({
-      success: false,
-      message: "Payment not completed",
+    return res.status(200).json({
+      success: true,
+      tokensAdded: tokensToAdd
     });
 
   } catch (error) {
 
-    console.error("Verify Payment Error:", error);
+    console.error("VERIFY ERROR:", error);
 
     return res.status(500).json({
       success: false,
-      message: "Verification failed",
+      message: "Verification failed"
     });
+
   }
 }
