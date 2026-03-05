@@ -1,39 +1,54 @@
 // backend/api/payment/verify.js
-// FIXED VERSION - Adds tokens to user account after payment verification
+// ✅ CORRECTED VERSION - Adds tokens after payment verification
 
 import { supabase } from "../../services/supabaseClient.js";
 
 export default async function handler(req, res) {
 
   // ==============================
-  // CORS
+  // CORS HEADERS - FIXED
   // ==============================
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    "https://special-wishes-kohl.vercel.app"
-  );
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  const allowedOrigins = [
+    'https://special-wishes-kohl.vercel.app',
+    'http://localhost:5173',
+    'http://localhost:5000',
+    'http://localhost:8080'
+  ];
+  
+  const origin = req.headers.origin;
+  
+  if (allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  } else {
+    // Fallback to production domain
+    res.setHeader('Access-Control-Allow-Origin', 'https://special-wishes-kohl.vercel.app');
+  }
+  
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
 
+  // Handle preflight OPTIONS request
   if (req.method === "OPTIONS") {
     return res.status(200).end();
   }
 
+  // Only allow POST requests
   if (req.method !== "POST") {
-    return res
-      .status(405)
-      .json({ success: false, message: "Method Not Allowed" });
+    return res.status(405).json({ 
+      success: false, 
+      message: "Method Not Allowed" 
+    });
   }
 
   try {
 
     // ==============================
-    // SAFE BODY PARSE
+    // PARSE REQUEST BODY
     // ==============================
-    const body =
-      typeof req.body === "string"
-        ? JSON.parse(req.body)
-        : req.body || {};
+    const body = typeof req.body === "string" 
+      ? JSON.parse(req.body) 
+      : req.body || {};
 
     const { orderId, userId } = body;
 
@@ -41,6 +56,7 @@ export default async function handler(req, res) {
     console.log("Order ID:", orderId);
     console.log("User ID:", userId);
 
+    // Validate required fields
     if (!orderId) {
       return res.status(400).json({
         success: false,
@@ -56,11 +72,11 @@ export default async function handler(req, res) {
     }
 
     // ==============================
-    // CALL CASHFREE TO VERIFY PAYMENT
+    // VERIFY PAYMENT WITH CASHFREE
     // ==============================
     console.log("🔍 Verifying payment with Cashfree...");
     
-    const response = await fetch(
+    const cashfreeResponse = await fetch(
       `https://api.cashfree.com/pg/orders/${orderId}`,
       {
         method: "GET",
@@ -73,10 +89,10 @@ export default async function handler(req, res) {
       }
     );
 
-    const data = await response.json();
+    const cashfreeData = await cashfreeResponse.json();
 
-    if (!response.ok) {
-      console.error("❌ Cashfree verify error:", data);
+    if (!cashfreeResponse.ok) {
+      console.error("❌ Cashfree verification failed:", cashfreeData);
       return res.status(400).json({
         success: false,
         message: "Failed to verify payment with Cashfree",
@@ -84,27 +100,27 @@ export default async function handler(req, res) {
     }
 
     console.log("✅ Cashfree response received");
-    console.log("Order Status:", data.order_status);
-    console.log("Order Amount:", data.order_amount);
+    console.log("Order Status:", cashfreeData.order_status);
+    console.log("Order Amount:", cashfreeData.order_amount);
 
     // ==============================
-    // CHECK IF PAYMENT IS SUCCESSFUL
+    // CHECK PAYMENT STATUS
     // ==============================
-    if (data.order_status !== "PAID") {
-      console.log("⚠️ Payment not completed. Status:", data.order_status);
+    if (cashfreeData.order_status !== "PAID") {
+      console.log("⚠️ Payment not completed. Status:", cashfreeData.order_status);
       return res.status(400).json({
         success: false,
-        message: `Payment not completed. Status: ${data.order_status}`,
+        message: `Payment not completed. Status: ${cashfreeData.order_status}`,
       });
     }
 
     // ==============================
-    // CALCULATE TOKENS BASED ON AMOUNT
+    // CALCULATE TOKENS
     // ==============================
-    const amount = parseFloat(data.order_amount);
+    const amount = parseFloat(cashfreeData.order_amount);
     let tokensToAdd = 0;
 
-    // Map amount to tokens (based on your plans)
+    // Map payment amount to tokens
     if (amount === 1) {
       tokensToAdd = 100;  // Starter Plan: ₹1 = 100 tokens
     } else if (amount === 2) {
@@ -117,18 +133,19 @@ export default async function handler(req, res) {
     console.log("💰 Tokens to add:", tokensToAdd);
 
     // ==============================
-    // CHECK IF PAYMENT ALREADY PROCESSED
+    // CHECK FOR DUPLICATE PAYMENT
     // ==============================
+    console.log("🔍 Checking for existing payment...");
+    
     const { data: existingPayment, error: checkError } = await supabase
       .from("payments")
       .select("id, payment_status")
       .eq("order_id", orderId)
-      .single();
+      .maybeSingle();
 
-    if (checkError && checkError.code !== "PGRST116") {
-      // PGRST116 = not found, which is OK
+    if (checkError) {
       console.error("❌ Error checking existing payment:", checkError);
-      throw checkError;
+      throw new Error(`Database error: ${checkError.message}`);
     }
 
     if (existingPayment && existingPayment.payment_status === "success") {
@@ -155,7 +172,11 @@ export default async function handler(req, res) {
 
     if (tokenError) {
       console.error("❌ Error adding tokens:", tokenError);
-      throw new Error(`Failed to add tokens: ${tokenError.message}`);
+      return res.status(500).json({
+        success: false,
+        message: `Failed to add tokens: ${tokenError.message}`,
+        error: tokenError.code,
+      });
     }
 
     console.log("✅ Tokens added successfully!");
@@ -177,19 +198,17 @@ export default async function handler(req, res) {
         verified_at: new Date().toISOString(),
       }, {
         onConflict: "order_id",
-        ignoreDuplicates: false,
       });
 
     if (paymentError) {
-      console.error("❌ Error creating payment record:", paymentError);
-      // Don't throw here - tokens are already added
-      // Just log the error
+      console.error("⚠️ Error creating payment record:", paymentError);
+      // Don't fail here - tokens are already added
     } else {
       console.log("✅ Payment record created!");
     }
 
     // ==============================
-    // GET UPDATED USER PROFILE
+    // GET UPDATED BALANCE
     // ==============================
     const { data: profile, error: profileError } = await supabase
       .from("profiles")
