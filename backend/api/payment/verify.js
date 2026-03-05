@@ -26,7 +26,6 @@ export default async function handler(req, res) {
   }
 
   try {
-
     const body =
       typeof req.body === "string"
         ? JSON.parse(req.body)
@@ -42,9 +41,8 @@ export default async function handler(req, res) {
     }
 
     // ===========================
-    // VERIFY ORDER FROM CASHFREE
+    // VERIFY FROM CASHFREE
     // ===========================
-
     const response = await fetch(
       `https://api.cashfree.com/pg/orders/${orderId}`,
       {
@@ -70,84 +68,59 @@ export default async function handler(req, res) {
     }
 
     console.log("Cashfree status:", data.order_status);
-    console.log("Cashfree amount:", data.order_amount);
 
     // ===========================
-    // CHECK PAYMENT STATUS
+    // PAYMENT SUCCESS
     // ===========================
+    if (data.order_status === "PAID") {
 
-    if (data.order_status !== "PAID") {
-      return res.status(200).json({
-        success: false,
-        message: "Payment not completed yet",
-      });
-    }
+      const amount = data.order_amount;
 
-    const amount = Number(data.order_amount);
+      let tokens = 0;
 
-    let tokens = 0;
+      if (amount === 1) tokens = 5;
+      if (amount === 2) tokens = 20;
 
-    if (amount === 1) {
-      tokens = 100;
-    } else if (amount === 2) {
-      tokens = 400;
-    }
+      if (tokens === 0) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid purchase amount",
+        });
+      }
 
-    if (tokens === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid purchase amount",
-      });
-    }
+      // ===========================
+      // ADD TOKENS
+      // ===========================
 
-    // ===========================
-    // CHECK DUPLICATE ORDER
-    // ===========================
+      const { error } = await supabase
+        .from("token_transactions")
+        .insert([
+          {
+            user_id: userId,
+            tokens: tokens,
+            order_id: orderId,
+          },
+        ]);
 
-    const { data: existing, error: existingError } = await supabase
-      .from("token_transactions")
-      .select("id")
-      .eq("order_id", orderId)
-      .maybeSingle();
+      if (error) {
+        console.error("Supabase insert error:", error);
 
-    if (existingError) {
-      console.error("Supabase check error:", existingError);
-    }
+        return res.status(500).json({
+          success: false,
+          message: "Failed to add tokens",
+        });
+      }
 
-    if (existing) {
       return res.status(200).json({
         success: true,
-        message: "Order already processed",
+        tokensAdded: tokens,
+        message: "Payment verified and tokens added",
       });
     }
 
-    // ===========================
-    // INSERT TOKEN TRANSACTION
-    // ===========================
-
-    const { error } = await supabase
-      .from("token_transactions")
-      .insert([
-        {
-          user_id: userId,
-          tokens: tokens,
-          order_id: orderId,
-        },
-      ]);
-
-    if (error) {
-      console.error("Supabase insert error:", error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Failed to add tokens",
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      tokensAdded: tokens,
-      message: "Payment verified and tokens added",
+    return res.status(400).json({
+      success: false,
+      message: "Payment not completed",
     });
 
   } catch (error) {
