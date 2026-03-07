@@ -119,8 +119,9 @@ cashfree.checkout({
       badge:       "1 Greeting",
       features: [
         "Create 1 Cinematic Greeting",
-        "3D Envelope Animations",
+        "2D Envelope Animations",
         "Background Music & Slideshow",
+        "Mobile & Desktop Optimized",
         "Shareable Link",
       ],
     },
@@ -137,9 +138,11 @@ cashfree.checkout({
       features: [
         "Create 4 Cinematic Greetings",
         "Priority Processing",
-        "3D Envelope Animations",
+        "2D Envelope Animations",
         "Background Music & Slideshow",
-        "Shareable Link",
+        "Mobile & Desktop Optimized",
+        "Secure Cloud Storage",
+         "Shareable Link",
       ],
     },
   ];
@@ -530,7 +533,7 @@ cashfree.checkout({
                         {plan.tokens} Tokens
                       </div>
                       <div style={{ color:'rgba(255,255,255,0.35)', fontSize:'.75rem', marginTop:'3px' }}>
-                        {plan.tokens / 100} greeting{plan.tokens / 100 > 1 ? 's' : ''} · 100 tokens each
+                        Per greeting{plan.tokens / 100 > 1 ? 's' : ''} ~ 100 tokens
                       </div>
                     </div>
                   </div>
