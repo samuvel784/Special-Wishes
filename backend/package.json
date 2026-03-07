@@ -5,5 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "echo No build required"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.98.0"
   }
 }
