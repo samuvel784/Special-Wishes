@@ -73,7 +73,7 @@ const RomanticLetterCard = ({
     <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 lg:p-12 relative overflow-hidden">
       <CinematicBackground />
 
-      <div className="w-full max-w-[95%] sm:max-w-[85%] md:max-w-3xl lg:max-w-4xl xl:max-w-5xl flex flex-col items-center justify-center z-10">
+      <div className="w-full max-w-[90%] sm:max-w-[80%] md:max-w-3xl lg:max-w-4xl mx-auto">
         
         {/* Title */}
         <div className="text-center mb-6 sm:mb-8 md:mb-10 lg:mb-12 animate-fade-up w-full">
@@ -90,8 +90,8 @@ const RomanticLetterCard = ({
         </div>
 
         {/* Counter */}
-        <div className="mb-4 sm:mb-5 md:mb-6">
-          <div className="px-4 sm:px-6 md:px-8 py-2 sm:py-2.5 md:py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20">
+        <div className="mb-4 sm:mb-5 md:mb-6 flex justify-center">
+         <div className="px-4 sm:px-6 md:px-8 py-2 sm:py-2.5 md:py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20">
             <span className="text-xs sm:text-sm md:text-base text-white/70 font-medium">
               Message {currentCardIndex + 1} of {totalCards}
             </span>
@@ -154,17 +154,28 @@ const RomanticLetterCard = ({
               </div>
 
               {/* Message */}
-              <div className="min-h-[200px] sm:min-h-[250px] md:min-h-[300px] lg:min-h-[350px] flex items-center justify-center">
-                <p className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl leading-relaxed sm:leading-loose text-foreground/90 font-display text-center max-w-prose px-2"
-                  style={{
-                    fontFamily: "'Crimson Text', 'Georgia', serif",
-                    fontStyle: 'italic',
-                    letterSpacing: '0.02em',
-                    lineHeight: '1.9',
-                  }}>
-                  "{truncateMessage(messages[currentCardIndex])}"
-                </p>
-              </div>
+<div className="min-h-[200px] sm:min-h-[250px] md:min-h-[300px] lg:min-h-[350px] flex items-center justify-center px-4">
+  <p
+    className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl 
+    leading-relaxed sm:leading-loose 
+    text-foreground/90 
+    font-display 
+    text-center 
+    max-w-[700px] 
+    mx-auto 
+    px-6 
+    break-words 
+    whitespace-pre-wrap"
+    style={{
+      fontFamily: "'Crimson Text', 'Georgia', serif",
+      fontStyle: "italic",
+      letterSpacing: "0.02em",
+      lineHeight: "1.9",
+    }}
+  >
+    "{truncateMessage(messages[currentCardIndex])}"
+  </p>
+</div>
 
               {/* Bottom decoration */}
               <div className="flex justify-center items-center gap-2 sm:gap-3 md:gap-4 mt-6 sm:mt-7 md:mt-8 lg:mt-10">
@@ -204,7 +215,7 @@ const RomanticLetterCard = ({
         )}
 
         {/* Navigation */}
-        <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 w-full max-w-md px-4">
+        <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 w-full max-w-md mx-auto px-4">
           {!isFirstCard ? (
             <Button onClick={handlePrevious} variant="outline"
               className={cn(

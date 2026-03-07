@@ -1,5 +1,21 @@
+import {
+  Upload,
+  Music,
+  X,
+  Plus,
+  Trash2,
+  Copy,
+  Check,
+  ArrowLeft,
+  Calendar,
+  Lock,
+  Send,
+  ImageIcon,
+  Mail,
+  MessageCircle,
+  SendHorizontal
+} from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { Upload, Music, X, Plus, Trash2, Copy, Check, ArrowLeft, Calendar, Lock, Send, ImageIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -18,14 +34,36 @@ interface CreateGreetingFormProps {
   onBack: () => void;
 }
 
-// Generate a short unique code
-const generateShortCode = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let code = '';
+// ===== HELPER FUNCTIONS (Outside component) =====
+const generateShortCode = (): string => {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let code = "";
+  
   for (let i = 0; i < 6; i++) {
     code += chars.charAt(Math.floor(Math.random() * chars.length));
   }
+  
   return code;
+};
+
+const generateUniqueShortCode = async (): Promise<string> => {
+  let attempts = 0;
+
+  while (attempts < 10) {
+    const shortCode = generateShortCode();
+
+    const { data } = await supabase
+      .from("greetings")
+      .select("short_code")
+      .eq("short_code", shortCode)
+      .maybeSingle();
+
+    if (!data) return shortCode;
+
+    attempts++;
+  }
+
+  throw new Error("Failed to generate unique short code");
 };
 
 const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
@@ -69,12 +107,25 @@ const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
     const files = e.target.files;
     if (!files) return;
 
-    if (images.length + files.length > 5) {
-      toast.error('Maximum 5 images allowed');
+    const newFiles = Array.from(files);
+
+    if (images.length + newFiles.length > 5) {
+      toast.error("Maximum 5 images allowed");
       return;
     }
 
-    const newFiles = Array.from(files);
+    for (const file of newFiles) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Each image must be under 5MB");
+        return;
+      }
+
+      if (!file.type.startsWith("image/")) {
+        toast.error("Please upload valid image files");
+        return;
+      }
+    }
+
     setImages(prev => [...prev, ...newFiles]);
 
     newFiles.forEach(file => {
@@ -96,8 +147,8 @@ const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith('audio/')) {
-      toast.error('Please upload an audio file');
+    if (!file.type || !file.type.startsWith("audio/")) {
+      toast.error("Please upload a valid audio file");
       return;
     }
 
@@ -133,244 +184,339 @@ const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
     setMessages(prev => prev.map((m, i) => (i === index ? value : m)));
   };
 
+  // ===== SUBMIT HANDLER =====
   const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  // ===== VALIDATIONS =====
-  if (!expiresAt) {
-    toast.error('Please select an expiry date');
-    return;
-  }
-
-  if (images.length === 0) {
-    toast.error('Please upload at least one image');
-    return;
-  }
-
-  if (!formData.recipientName || !formData.senderName) {
-    toast.error('Please fill in all required fields');
-    return;
-  }
-
-  const filteredMessages = messages.filter(msg => msg.trim() !== '');
-  if (filteredMessages.length === 0) {
-    toast.error('Please add at least one message');
-    return;
-  }
-
-  if (!user) {
-    toast.error('Please sign in to create a greeting');
-    navigate('/google-auth');
-    return;
-  }
-
-  setIsSubmitting(true);
-
-  try {
-    // 🔹 1️⃣ Fetch latest tokens from DB (avoid stale UI state)
-    const { data: profile, error: profileError } = await supabase
-      .from('profiles')
-      .select('tokens')
-      .eq('id', user.id)
-      .maybeSingle()
-
-
-    if (profileError) throw profileError;
-
-    const currentTokens = profile?.tokens ?? 0;
-
-    if (currentTokens < 100) {
-      toast.error('Insufficient tokens! Please buy more.');
-      navigate('/premium');
-      setIsSubmitting(false);
+    // ===== VALIDATIONS =====
+    if (!expiresAt) {
+      toast.error('Please select an expiry date');
       return;
     }
 
-    // 🔹 2️⃣ Deduct tokens securely using correct RPC parameter names
-    const { data: success, error: deductError } = await supabase.rpc(
-      'deduct_tokens_secure',
-      {
-        p_user_id: user.id,
-        p_amount: 100
+    if (images.length === 0) {
+      toast.error('Please upload at least one image');
+      return;
+    }
+
+    if (!formData.recipientName || !formData.senderName) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    const filteredMessages = messages.filter(msg => msg.trim() !== '');
+    if (filteredMessages.length === 0) {
+      toast.error('Please add at least one message');
+      return;
+    }
+
+    if (!user) {
+      toast.error('Please sign in to create a greeting');
+      navigate('/google-auth');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // 🔹 1️⃣ Fetch latest tokens from DB
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('tokens')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+
+      const currentTokens = profile?.tokens ?? 0;
+
+      if (currentTokens < 100) {
+        toast.error('Insufficient tokens! Please buy more.');
+        navigate('/premium');
+        setIsSubmitting(false);
+        return;
       }
+
+      // 🔹 2️⃣ Deduct tokens securely
+      const { data: success, error: deductError } = await supabase.rpc(
+        'deduct_tokens_secure',
+        {
+          p_user_id: user.id,
+          p_amount: 100
+        }
+      );
+
+      if (deductError || !success) {
+        toast.error('Token deduction failed.');
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 🔹 3️⃣ Generate unique short code
+      const shortCode = await generateUniqueShortCode();
+
+      const baseUrl =
+        import.meta.env.PROD && import.meta.env.VITE_APP_URL
+          ? import.meta.env.VITE_APP_URL
+          : window.location.origin;
+
+      const shareLink = `${baseUrl}/g/${shortCode}`;
+
+      // ===== UPLOAD IMAGES =====
+      const uploadedImageUrls: string[] = [];
+
+      for (const file of images) {
+        const filePath = `${shortCode}/${crypto.randomUUID()}-${file.name}`;
+
+        const { error } = await supabase.storage
+          .from("greeting-images")
+          .upload(filePath, file);
+
+        if (error) throw error;
+
+        const { data } = supabase.storage
+          .from("greeting-images")
+          .getPublicUrl(filePath);
+
+        uploadedImageUrls.push(data.publicUrl);
+      }
+
+      // ===== UPLOAD MUSIC =====
+      let musicUrl: string | null = null;
+
+      if (musicFile) {
+        const musicPath = `${shortCode}/${crypto.randomUUID()}-${musicFile.name}`;
+
+        const { error } = await supabase.storage
+          .from("greeting-music")
+          .upload(musicPath, musicFile);
+
+        if (error) throw error;
+
+        const { data } = supabase.storage
+          .from("greeting-music")
+          .getPublicUrl(musicPath);
+
+        musicUrl = data.publicUrl;
+      }
+
+      // ===== DATABASE INSERT =====
+      const { error: dbError } = await supabase.from("greetings").insert({
+        user_id: user.id,
+        short_code: shortCode,
+        occasion: occasion.id,
+        title: formData.title,
+        recipient_name: formData.recipientName,
+        sender_name: formData.senderName,
+        messages: filteredMessages,
+        images: uploadedImageUrls,
+        music_url: musicUrl,
+        password: formData.password || null,
+        expires_at: expiresAt.toISOString(),
+        share_link: shareLink,
+        is_premium: false,
+      });
+
+      if (dbError) throw dbError;
+
+      // Save to localStorage for offline access
+      const greetingData: GreetingData = {
+        id: shortCode,
+        occasion: occasion.id,
+        title: formData.title,
+        recipientName: formData.recipientName,
+        senderName: formData.senderName,
+        messages: filteredMessages,
+        images: uploadedImageUrls,
+        musicUrl: musicUrl || undefined,
+        password: formData.password || undefined,
+        createdAt: new Date(),
+      };
+
+      localStorage.setItem(`greeting-${shortCode}`, JSON.stringify(greetingData));
+
+      setGeneratedLink(shareLink);
+      toast.success("Greeting created successfully!");
+
+    } catch (error) {
+      console.error("Error creating greeting:", error);
+      toast.error("Failed to create greeting. Please try again.");
+      setIsSubmitting(false);
+    }
+  };
+
+  // ===== SHARE HANDLERS =====
+  const handleCopyLink = async () => {
+    if (!generatedLink) return;
+
+    try {
+      await navigator.clipboard.writeText(generatedLink);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      toast.success("Link copied to clipboard!");
+    } catch {
+      toast.error("Failed to copy link");
+    }
+  };
+
+  const handleNativeShare = async () => {
+    if (!generatedLink) return;
+
+    if (!navigator.share) {
+      toast.error("Sharing is not supported on this device");
+      return;
+    }
+
+    try {
+      await navigator.share({
+        title: "A Special Greeting For You 💌",
+        text: `Hey Dear ${formData.recipientName} ❤️\n\nI made something special just for you!\n\nOpen it here:`,
+        url: generatedLink,
+      });
+    } catch (err) {
+      console.warn("Share cancelled or failed:", err);
+    }
+  };
+
+  // Generate share URLs
+  const getShareUrls = () => {
+    if (!generatedLink) return { whatsapp: '', telegram: '', email: '' };
+
+    const encodedLink = encodeURIComponent(generatedLink);
+    const shareMessage = encodeURIComponent(
+      `Hey Dear ${formData.recipientName} ❤️\n\nI made something special just for you, and it's more than just a message…\n\nIt's a little surprise filled with memories, smiles, and a message from my heart.\n\nOpen it here:\n${generatedLink}\n\nI hope it brightens your day, makes you smile, and reminds you how special you truly are ✨`
     );
 
-    if (deductError || !success) {
-      toast.error('Token deduction failed.');
-      setIsSubmitting(false);
-      return;
-    }
-
-    // 🔹 3️⃣ Continue greeting creation
-    const shortCode = generateShortCode();
-
-    const baseUrl =
-      import.meta.env.PROD && import.meta.env.VITE_APP_URL
-        ? import.meta.env.VITE_APP_URL
-        : window.location.origin;
-
-    const shareLink = `${baseUrl}/g/${shortCode}`;
-
-    // ===== UPLOAD IMAGES =====
-    const uploadedImageUrls: string[] = [];
-
-    for (const file of images) {
-      const filePath = `${shortCode}/${Date.now()}-${file.name}`;
-
-      const { error } = await supabase.storage
-        .from('greeting-images')
-        .upload(filePath, file);
-
-      if (error) throw error;
-
-      const { data } = supabase.storage
-        .from('greeting-images')
-        .getPublicUrl(filePath);
-
-      uploadedImageUrls.push(data.publicUrl);
-    }
-
-    // ===== UPLOAD MUSIC =====
-    let musicUrl: string | null = null;
-
-    if (musicFile) {
-      const musicPath = `${shortCode}/music-${Date.now()}-${musicFile.name}`;
-
-      const { error } = await supabase.storage
-        .from('greeting-music')
-        .upload(musicPath, musicFile);
-
-      if (error) throw error;
-
-      const { data } = supabase.storage
-        .from('greeting-music')
-        .getPublicUrl(musicPath);
-
-      musicUrl = data.publicUrl;
-    }
-
-    // ===== DATABASE INSERT =====
-    const { error: dbError } = await supabase.from('greetings').insert({
-      user_id: user.id,
-      short_code: shortCode,
-      occasion: occasion.id,
-      title: formData.title,
-      recipient_name: formData.recipientName,
-      sender_name: formData.senderName,
-      messages: filteredMessages,
-      images: uploadedImageUrls,
-      music_url: musicUrl,
-      password: formData.password || null,
-      expires_at: expiresAt.toISOString(),
-      share_link: shareLink,
-      is_premium: false,
-    });
-
-    if (dbError) throw dbError;
-
-    const greetingData: GreetingData = {
-      id: shortCode,
-      occasion: occasion.id,
-      title: formData.title,
-      recipientName: formData.recipientName,
-      senderName: formData.senderName,
-      messages: filteredMessages,
-      images: uploadedImageUrls,
-      musicUrl: musicUrl || undefined,
-      password: formData.password || undefined,
-      createdAt: new Date(),
+    return {
+      whatsapp: `https://wa.me/?text=${shareMessage}`,
+      telegram: `https://t.me/share/url?url=${encodedLink}&text=${shareMessage}`,
+      email: `mailto:?subject=A Special Greeting For You 💌&body=${shareMessage}`,
     };
+  };
 
-    localStorage.setItem(`greeting-${shortCode}`, JSON.stringify(greetingData));
+  const shareUrls = getShareUrls();
 
-    setGeneratedLink(shareLink);
-    toast.success('Greeting created successfully!');
-  } catch (err: any) {
-    console.error(err);
-    toast.error(err?.message || 'Failed to create greeting');
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+  // ===== SUCCESS SCREEN =====
+  if (generatedLink) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-6 px-3 sm:py-8 sm:px-4 flex items-center justify-center">
+        <div className="max-w-md w-full glass-card rounded-2xl p-5 sm:p-8 text-center space-y-5 sm:space-y-6 animate-fade-up">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-gradient-to-br from-primary to-coral rounded-full flex items-center justify-center">
+            <Check className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
+          </div>
+          
+          <div>
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
+              Your Greeting is Ready! 🎉
+            </h2>
+            <p className="text-sm sm:text-base text-muted-foreground">
+              Share this unique link with your loved one
+            </p>
+          </div>
 
+          <div className="bg-muted/50 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <Input
+              value={generatedLink}
+              readOnly
+              className="flex-1 bg-transparent border-0 text-center font-mono text-xs sm:text-sm"
+            />
+            <Button
+              onClick={handleCopyLink}
+              variant="gradient"
+              size="sm"
+              className="w-full sm:w-auto shrink-0"
+            >
+              {copied ? (
+                <span className="flex items-center gap-2">
+                  <Check className="w-4 h-4" />
+                  Copied!
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <Copy className="w-4 h-4" />
+                  Copy Link
+                </span>
+              )}
+            </Button>
+          </div>
 
-// ===== COPY LINK =====
-const handleCopyLink = async () => {
-  if (!generatedLink) return;
-  await navigator.clipboard.writeText(generatedLink);
-  setCopied(true);
-  setTimeout(() => setCopied(false), 2000);
-};
+          <div className="text-sm text-muted-foreground">
+            <p>Expires on: {expiresAt && format(expiresAt, 'PPP')}</p>
+          </div>
 
-// Show generated link UI after successful creation
-if (generatedLink) {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-6 px-3 sm:py-8 sm:px-4 flex items-center justify-center">
-      <div className="max-w-md w-full glass-card rounded-2xl p-5 sm:p-8 text-center space-y-5 sm:space-y-6 animate-fade-up">
-        <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-gradient-to-br from-primary to-coral rounded-full flex items-center justify-center">
-          <Check className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
-        </div>
-        
-        <div>
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
-            Your Greeting is Ready! 🎉
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground">
-            Share this unique link with your loved one
-          </p>
-        </div>
+          <div className="space-y-3">
+            <p className="text-sm font-medium text-muted-foreground">
+              Share your creation with loved ones!
+            </p>
 
-        <div className="bg-muted/50 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <Input
-            value={generatedLink}
-            readOnly
-            className="flex-1 bg-transparent border-0 text-center font-mono text-xs sm:text-sm"
-          />
-          <Button
-            onClick={handleCopyLink}
-            variant="gradient"
-            size="sm"
-            className="w-full sm:w-auto shrink-0"
-          >
-            {copied ? (
-              <span className="flex items-center gap-2">
-                <Check className="w-4 h-4" />
-                Copied!
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <Copy className="w-4 h-4" />
-                Copy Link
-              </span>
-            )}
-          </Button>
-        </div>
+            <div className="flex justify-center gap-3 flex-wrap">
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={handleNativeShare}
+                title="Share"
+              >
+                <Send className="w-5 h-5" />
+              </Button>
 
-        <div className="text-sm text-muted-foreground">
-          <p>Expires on: {expiresAt && format(expiresAt, 'PPP')}</p>
-        </div>
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => window.open(shareUrls.email, "_blank")}
+                title="Share via Email"
+              >
+                <Mail className="w-5 h-5" />
+              </Button>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Button
-            variant="outline"
-            className="flex-1"
-            onClick={onBack}
-          >
-            Create Another
-          </Button>
-          <Button
-            variant="gradient"
-            className="flex-1"
-            onClick={() => window.open(generatedLink, '_blank')}
-          >
-            Preview
-          </Button>
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => window.open(shareUrls.whatsapp, "_blank")}
+                title="Share via WhatsApp"
+              >
+                <MessageCircle className="w-5 h-5 text-green-500" />
+              </Button>
+
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => window.open(shareUrls.telegram, "_blank")}
+                title="Share via Telegram"
+              >
+                <SendHorizontal className="w-5 h-5 text-sky-500" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={onBack}
+              >
+                Create Another
+              </Button>
+
+              <Button
+                variant="gradient"
+                className="flex-1"
+                onClick={() => window.open(generatedLink, "_blank")}
+              >
+                Preview
+              </Button>
+            </div>
+
+            <p className="text-xs text-red-600 font-semibold">
+              NOTE: This link cannot be recovered if it is lost, so please save it somewhere safe or share it quickly.
+            </p>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
+  // ===== MAIN FORM =====
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-4 px-3 sm:py-8 sm:px-4">
       <div className="max-w-2xl mx-auto">
@@ -508,7 +654,7 @@ if (generatedLink) {
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4">
               {imagePreview.map((img, index) => (
                 <div key={index} className="relative aspect-square rounded-lg sm:rounded-xl overflow-hidden group shadow-lg">
-                  <img src={img} alt={`Upload ${index + 1}`} className="w-full h-auto max-h-[96vh] object-contain" />
+                  <img src={img} alt={`Upload ${index + 1}`} className="w-full h-full object-cover"/>
                   <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />
                   <button
                     type="button"
@@ -652,9 +798,7 @@ if (generatedLink) {
             </p>
           </div>
 
-          
-
-          {/* Submit Button - Fixed for mobile visibility */}
+          {/* Submit Button */}
           <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background to-transparent pt-4 pb-6 -mx-3 px-3 sm:mx-0 sm:px-0 sm:relative sm:pt-0 sm:pb-0 sm:bg-transparent">
             <Button
               type="submit"
