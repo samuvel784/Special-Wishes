@@ -123,10 +123,10 @@ export default async function handler(req, res) {
     const amount = parseFloat(cashfreeData.order_amount);
     let tokensToAdd = 0;
 
-    if (amount === 1) {
-      tokensToAdd = 100; // Starter Plan
-    } else if (amount === 2) {
-      tokensToAdd = 400; // Pro Plan
+    if (amount === 5) {
+      tokensToAdd = 110; // Starter Plan
+    } else if (amount === 20) {
+      tokensToAdd = 450; // Pro Plan
     } else {
       tokensToAdd = Math.floor(amount * 100); // Fallback
     }
