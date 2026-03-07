@@ -14,17 +14,17 @@ interface RomanticLetterCardProps {
   onComplete: () => void;
 }
 
-const RomanticLetterCard = ({ 
-  title, 
-  recipientName, 
-  senderName, 
-  messages, 
-  onComplete 
+const RomanticLetterCard = ({
+  title,
+  recipientName,
+  senderName,
+  messages,
+  onComplete
 }: RomanticLetterCardProps) => {
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [slideDirection, setSlideDirection] = useState<'down' | 'up' | null>(null);
-  const [hasAnimatedIn, setHasAnimatedIn] = useState<Set<number>>(new Set([0]));
+  const [hasAnimatedIn, setHasAnimatedIn] = useState<Set<number>>(new Set([0])); // first card already animated
 
   const totalCards = messages.length;
   const isFirstCard = currentCardIndex === 0;
@@ -32,8 +32,8 @@ const RomanticLetterCard = ({
 
   const truncateMessage = (msg: string) => {
     const words = msg.split(/\s+/);
-    if (words.length > 100) {
-      return words.slice(0, 100).join(' ') + '...';
+    if (words.length > 70) {
+      return words.slice(0, 70).join(' ') + '...';
     }
     return msg;
   };
@@ -48,7 +48,6 @@ const RomanticLetterCard = ({
       setSlideDirection(null);
     }, 500);
   };
-  
 
   const handleNext = () => {
     if (isTransitioning) return;
@@ -74,7 +73,7 @@ const RomanticLetterCard = ({
       <CinematicBackground />
 
       <div className="w-full max-w-[90%] sm:max-w-[80%] md:max-w-3xl lg:max-w-4xl mx-auto">
-        
+
         {/* Title */}
         <div className="text-center mb-6 sm:mb-8 md:mb-10 lg:mb-12 animate-fade-up w-full">
           <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-display font-bold text-white/90 mb-3 sm:mb-4 md:mb-5 px-4 leading-tight">
@@ -91,7 +90,7 @@ const RomanticLetterCard = ({
 
         {/* Counter */}
         <div className="mb-4 sm:mb-5 md:mb-6 flex justify-center">
-         <div className="px-4 sm:px-6 md:px-8 py-2 sm:py-2.5 md:py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20">
+          <div className="px-4 sm:px-6 md:px-8 py-2 sm:py-2.5 md:py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20">
             <span className="text-xs sm:text-sm md:text-base text-white/70 font-medium">
               Message {currentCardIndex + 1} of {totalCards}
             </span>
@@ -110,7 +109,7 @@ const RomanticLetterCard = ({
               background: 'linear-gradient(145deg, hsl(0 0% 100% / 0.98) 0%, hsl(340 15% 99% / 0.95) 50%, hsl(280 10% 98% / 0.92) 100%)',
               boxShadow: '0 25px 80px -20px hsl(280 40% 20% / 0.35), 0 10px 40px -15px hsl(0 0% 0% / 0.2)',
             }}>
-            
+
             {/* Corner decorations */}
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className={cn(
@@ -141,7 +140,7 @@ const RomanticLetterCard = ({
 
             {/* Content */}
             <div className="relative p-6 sm:p-8 md:p-10 lg:p-12 xl:p-16">
-              
+
               {/* Top decoration */}
               <div className="flex justify-center items-center gap-2 sm:gap-3 md:gap-4 mb-6 sm:mb-7 md:mb-8 lg:mb-10">
                 <div className="w-6 sm:w-8 md:w-10 lg:w-12 h-px bg-gradient-to-r from-transparent via-primary/30 to-primary/10" />
@@ -154,28 +153,28 @@ const RomanticLetterCard = ({
               </div>
 
               {/* Message */}
-<div className="min-h-[200px] sm:min-h-[250px] md:min-h-[300px] lg:min-h-[350px] flex items-center justify-center px-4">
-  <p
-    className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl 
-    leading-relaxed sm:leading-loose 
-    text-foreground/90 
-    font-display 
-    text-center 
-    max-w-[700px] 
-    mx-auto 
-    px-6 
-    break-words 
-    whitespace-pre-wrap"
-    style={{
-      fontFamily: "'Crimson Text', 'Georgia', serif",
-      fontStyle: "italic",
-      letterSpacing: "0.02em",
-      lineHeight: "1.9",
-    }}
-  >
-    "{truncateMessage(messages[currentCardIndex])}"
-  </p>
-</div>
+              <div className="min-h-[200px] sm:min-h-[250px] md:min-h-[300px] lg:min-h-[350px] flex items-center justify-center px-4">
+                <p
+                  className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl 
+                  leading-relaxed sm:leading-loose 
+                  text-foreground/90 
+                  font-display 
+                  text-center 
+                  max-w-[700px] 
+                  mx-auto 
+                  px-6 
+                  break-words 
+                  whitespace-pre-wrap"
+                  style={{
+                    fontFamily: "'Crimson Text', 'Georgia', serif",
+                    fontStyle: "italic",
+                    letterSpacing: "0.02em",
+                    lineHeight: "1.9",
+                  }}
+                >
+                  {truncateMessage(messages[currentCardIndex])}
+                </p>
+              </div>
 
               {/* Bottom decoration */}
               <div className="flex justify-center items-center gap-2 sm:gap-3 md:gap-4 mt-6 sm:mt-7 md:mt-8 lg:mt-10">
@@ -225,7 +224,8 @@ const RomanticLetterCard = ({
                 "border-2 border-white/25 text-white",
                 "transition-all duration-300 hover:scale-105 active:scale-95"
               )}
-              disabled={isTransitioning}>
+              disabled={isTransitioning}
+              aria-label="Previous message">
               <ChevronLeft className="w-3 sm:w-4 md:w-5 h-3 sm:h-4 md:h-5 mr-1 sm:mr-2" />
               <span className="hidden sm:inline">Previous</span>
               <span className="sm:hidden">Prev</span>
@@ -242,7 +242,8 @@ const RomanticLetterCard = ({
               "text-white shadow-xl transition-all duration-300",
               "hover:scale-105 active:scale-95 relative overflow-hidden group"
             )}
-            disabled={isTransitioning}>
+            disabled={isTransitioning}
+            aria-label="Next message">
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
             <span className="relative z-10 flex items-center">
               {isLastCard ? 'Continue' : 'Next'}
@@ -262,8 +263,8 @@ const RomanticLetterCard = ({
           <div key={index}
             className={cn(
               "h-1.5 sm:h-2 rounded-full transition-all duration-300",
-              index === currentCardIndex 
-                ? "w-6 sm:w-8 md:w-10 bg-white/80" 
+              index === currentCardIndex
+                ? "w-6 sm:w-8 md:w-10 bg-white/80"
                 : "w-1.5 sm:w-2 bg-white/30 hover:bg-white/50 cursor-pointer"
             )}
             onClick={() => {
