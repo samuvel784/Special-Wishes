@@ -29,7 +29,9 @@ export const TermsSection = () => {
 
         {/* 1. Acceptance of Terms */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">1. Acceptance of Terms</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            1. Acceptance of Terms
+          </h2>
           <p>
             By accessing or using this website, you agree to be bound by these
             Terms & Conditions. If you do not agree, you must not use the platform.
@@ -38,7 +40,9 @@ export const TermsSection = () => {
 
         {/* 2. Eligibility */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">2. Eligibility</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            2. Eligibility
+          </h2>
           <p>
             You must be at least 15 years old to use this service. By using the
             platform, you confirm that you meet this requirement.
@@ -47,7 +51,9 @@ export const TermsSection = () => {
 
         {/* 3. Account Registration */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">3. Account Registration</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            3. Account Registration
+          </h2>
           <p>
             Users may sign in using Google authentication. You are responsible
             for maintaining the confidentiality of your account and for all
@@ -57,7 +63,9 @@ export const TermsSection = () => {
 
         {/* 4. User Responsibilities */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">4. User Responsibilities</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            4. User Responsibilities
+          </h2>
           <ul className="list-disc ml-6">
             <li>Do not upload illegal, harmful, or abusive content.</li>
             <li>Do not upload copyrighted material without permission.</li>
@@ -68,7 +76,9 @@ export const TermsSection = () => {
 
         {/* 5. Content Ownership */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">5. Content Ownership</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            5. Content Ownership
+          </h2>
           <p>
             You retain ownership of the content you upload. However, by uploading
             content, you grant us a limited license to store and display it for
@@ -78,7 +88,9 @@ export const TermsSection = () => {
 
         {/* 6. Greeting Expiry */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">6. Greeting Expiry</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            6. Greeting Expiry
+          </h2>
           <p>
             Greetings may expire based on the selected expiry date. After expiry,
             content may become inaccessible or permanently deleted.
@@ -87,7 +99,9 @@ export const TermsSection = () => {
 
         {/* 7. Payments & Premium Features */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">7. Payments & Premium Features</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            7. Payments & Premium Features
+          </h2>
           <p>
             Premium features are processed securely through Cashfree Payments.
             We do not store card or banking information. Payment disputes must
@@ -97,7 +111,9 @@ export const TermsSection = () => {
 
         {/* 8. Refund Policy */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">8. Refund Policy</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            8. Refund Policy
+          </h2>
           <p>
             Payments for premium features are generally non-refundable unless
             required by applicable law. For refund inquiries, please contact
@@ -107,7 +123,9 @@ export const TermsSection = () => {
 
         {/* 9. Service Availability */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">9. Service Availability</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            9. Service Availability
+          </h2>
           <p>
             The platform is provided “as is” without guarantees of uninterrupted
             availability. We may modify, suspend, or discontinue services at
@@ -117,7 +135,9 @@ export const TermsSection = () => {
 
         {/* 10. Limitation of Liability */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">10. Limitation of Liability</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            10. Limitation of Liability
+          </h2>
           <p>
             We are not liable for any indirect, incidental, or consequential
             damages resulting from your use of the platform.
@@ -126,7 +146,9 @@ export const TermsSection = () => {
 
         {/* 11. Termination */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">11. Termination</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            11. Termination
+          </h2>
           <p>
             We reserve the right to suspend or terminate accounts that violate
             these Terms & Conditions.
@@ -135,7 +157,9 @@ export const TermsSection = () => {
 
         {/* 12. Changes to Terms */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">12. Changes to Terms</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            12. Changes to Terms
+          </h2>
           <p>
             We may update these Terms & Conditions at any time. Continued use
             of the platform after changes constitutes acceptance of the updated terms.
@@ -144,20 +168,33 @@ export const TermsSection = () => {
 
         {/* 13. Governing Law */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">13. Governing Law</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            13. Governing Law
+          </h2>
           <p>
             These Terms & Conditions are governed by the laws of India. Any
             disputes shall be subject to the jurisdiction of Indian courts.
           </p>
         </div>
 
-        {/* 14. Contact */}
+         {/* 14. Contact */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">14. Contact Information</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            14. Contact Information
+          </h2>
           <p>
-            For questions regarding these Terms & Conditions, contact:
+            Email: samuvel072@gmail.com
             <br />
-            📧 samuvel072@gmail.com
+            Website: special-wishes-kohl.vercel.app
+         {/* Social Buttons */}
+        <div className="flex flex-wrap justify-end gap-4 mt-8">
+         <a 
+             href="mailto:samuvel072@gmail.com?subject=🌟%20Message%20from%20Special-Wishes%20User ((      ))" 
+             className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
+         >
+             <b> Email Me </b>
+          </a>
+        </div>
           </p>
         </div>
 

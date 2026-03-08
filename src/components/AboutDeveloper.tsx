@@ -24,7 +24,7 @@ export const AboutDeveloper = () => {
         {/* Developer Introduction */}
         <div>
           <p>
-            Hello, I’m{" "}
+            Hello, It's Me{" "}
             <span className="font-semibold text-pink-600 dark:text-pink-400">
               Sam
             </span>

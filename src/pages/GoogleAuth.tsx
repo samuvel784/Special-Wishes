@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabaseClient';
 import { useToast } from "@/hooks/use-toast";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import StarryBackground from '@/components/StarryBackground'; // ✅ Imported the background component
 
 const GoogleAuth = () => {
   const { toast } = useToast();
@@ -49,13 +50,19 @@ const GoogleAuth = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-background">
-      <Card className="w-full max-w-md bg-gradient-to-br from-pink-50 to-purple-50 dark:from-gray-800 dark:to-gray-900 shadow-xl border">
+    // ✅ Added `relative` and `overflow-hidden`, removed `bg-background` to show the stars
+    <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
+      
+      {/* ✅ Inserted the animated background */}
+      <StarryBackground />
+
+      {/* ✅ Added `relative z-10` to keep the card above the background, plus slight transparency */}
+      <Card className="relative z-10 w-full max-w-md bg-gradient-to-br from-pink-50/95 to-purple-50/95 dark:from-gray-800/95 dark:to-gray-900/95 backdrop-blur-sm shadow-xl border border-white/10 dark:border-gray-700/50">
         <CardHeader className="flex flex-col items-center text-center space-y-4">
           <img
             src="/heart.ico"
             alt="Special Wishes"
-            className="w-20 h-20 object-contain"
+            className="w-20 h-20 object-contain drop-shadow-md"
           />
 
           <CardTitle className="text-2xl">
@@ -71,7 +78,7 @@ const GoogleAuth = () => {
         <CardContent className="space-y-6">
           <Button
             onClick={handleGoogleSignup}
-            className={`w-full flex items-center justify-center gap-3 text-base ${!isAgreed ? 'opacity-50 cursor-not-allowed' : ''}`}
+            className={`w-full flex items-center justify-center gap-3 text-base transition-all ${!isAgreed ? 'opacity-50 cursor-not-allowed' : 'hover:scale-[1.02]'}`}
             disabled={!isAgreed}
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -101,13 +108,13 @@ const GoogleAuth = () => {
               id="agreement"
               checked={isAgreed}
               onChange={() => setIsAgreed(!isAgreed)}
-              className="mr-2"
+              className="mr-2 accent-pink-500 cursor-pointer"
             />
-            <label htmlFor="agreement" className="text-sm">
+            <label htmlFor="agreement" className="text-sm select-none cursor-pointer">
               I agree to the 
-              <a href="/terms" className="font-semibold text-red-500 hover:underline"> Terms & Conditions</a> 
-              and 
-              <a href="/privacy" className="font-semibold text-red-500 hover:underline"> Privacy Policy</a>.
+              <a href="/terms" className="font-semibold text-pink-500 hover:text-pink-600 hover:underline ml-1">Terms & Conditions</a> 
+              {' '}and 
+              <a href="/privacy" className="font-semibold text-pink-500 hover:text-pink-600 hover:underline ml-1">Privacy Policy</a>.
             </label>
           </div>
 

@@ -249,7 +249,7 @@ const Index = () => {
           </h1>
 
           <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-2xl mx-auto mb-4 sm:mb-6 animate-fade-up font-display px-2" style={{ animationDelay: '100ms' }}>
-            Express emotions through <span className="text-primary">music</span>, <span className="text-coral">animation</span> & <span className="text-gold">storytelling</span>
+            Express emotions through <span className="text-primary">music</span>& <span className="text-coral">animation</span> & <span className="text-gold">storytelling</span>
           </p>
 
           <p className="text-sm sm:text-base md:text-lg text-muted-foreground/80 max-w-xl mx-auto mb-8 sm:mb-10 animate-fade-up px-4" style={{ animationDelay: '150ms' }}>

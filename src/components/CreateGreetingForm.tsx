@@ -103,39 +103,51 @@ const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
   }, []);
 
   // ===== IMAGE HANDLERS =====
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
+const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const files = e.target.files;
+  if (!files) return;
 
-    const newFiles = Array.from(files);
+  const maxSizeMB = 3; // Max size per image
+  const validFiles: File[] = [];
 
-    if (images.length + newFiles.length > 5) {
-      toast.error("Maximum 5 images allowed");
+  // Validate each file
+  Array.from(files).forEach(file => {
+    const sizeMB = file.size / (1024 * 1024); // bytes → MB
+
+    if (sizeMB > maxSizeMB) {
+      toast.error(`"${file.name}" exceeds 3MB and will not be uploaded.`);
       return;
     }
 
-    for (const file of newFiles) {
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error("Each image must be under 5MB");
-        return;
-      }
-
-      if (!file.type.startsWith("image/")) {
-        toast.error("Please upload valid image files");
-        return;
-      }
+    if (!file.type.startsWith("image/")) {
+      toast.error(`"${file.name}" is not a valid image file.`);
+      return;
     }
 
-    setImages(prev => [...prev, ...newFiles]);
+    validFiles.push(file);
+  });
 
-    newFiles.forEach(file => {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(prev => [...prev, reader.result as string]);
-      };
-      reader.readAsDataURL(file);
-    });
-  };
+  if (validFiles.length === 0) return; // No valid files
+
+  if (images.length + validFiles.length > 5) {
+    toast.error("Maximum 5 images allowed");
+    return;
+  }
+
+  // Update state
+  setImages(prev => [...prev, ...validFiles]);
+
+  validFiles.forEach(file => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImagePreview(prev => [...prev, reader.result as string]);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Reset input so same file can be selected again
+  e.target.value = '';
+};
 
   const removeImage = (index: number) => {
     setImages(prev => prev.filter((_, i) => i !== index));

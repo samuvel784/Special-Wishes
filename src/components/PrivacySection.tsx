@@ -27,9 +27,15 @@ export const PrivacySection = () => {
         
         {/* 1. Introduction */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">1. Introduction</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            1. Introduction
+          </h2>
           <p>
-            Welcome to [Special Wishes]. We respect your
+            Welcome to [
+            <span className="font-semibold text-pink-600 dark:text-pink-400">
+              Special Wishes
+            </span>
+            ]. We respect your
             privacy and are committed to protecting your personal information.
             This Privacy Policy explains how we collect, use, store, and protect
             your data when you use our website and services.
@@ -41,9 +47,11 @@ export const PrivacySection = () => {
 
         {/* 2. Information We Collect */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">2. Information We Collect</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            2. Information We Collect
+          </h2>
 
-          <h4 className="font-medium mt-3">A. Account Information</h4>
+          <h4 className="font-medium mt-3 text-blue-500">A. Account Information</h4>
           <ul className="list-disc ml-6">
             <li>Full name</li>
             <li>Email address</li>
@@ -52,7 +60,7 @@ export const PrivacySection = () => {
           </ul>
           <p className="mt-1">We do NOT collect your Google password.</p>
 
-          <h4 className="font-medium mt-3">B. Greeting Content</h4>
+          <h4 className="font-medium mt-3 text-blue-500">B. Greeting Content</h4>
           <ul className="list-disc ml-6">
             <li>Recipient name</li>
             <li>Sender name</li>
@@ -63,7 +71,7 @@ export const PrivacySection = () => {
             <li>Password (if set)</li>
           </ul>
 
-          <h4 className="font-medium mt-3">C. Payment Information</h4>
+          <h4 className="font-medium mt-3 text-blue-500">C. Payment Information</h4>
           <ul className="list-disc ml-6">
             <li>Transaction ID</li>
             <li>Payment status</li>
@@ -74,7 +82,7 @@ export const PrivacySection = () => {
             processed by Cashfree Payments.
           </p>
 
-          <h4 className="font-medium mt-3">D. Technical Information</h4>
+          <h4 className="font-medium mt-3 text-blue-500">D. Technical Information</h4>
           <ul className="list-disc ml-6">
             <li>IP address</li>
             <li>Browser type</li>
@@ -86,7 +94,9 @@ export const PrivacySection = () => {
 
         {/* 3. Use of Information */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">3. How We Use Your Information</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            3. Use of Information
+          </h2>
           <ul className="list-disc ml-6">
             <li>Create and manage your account</li>
             <li>Enable greeting creation and sharing</li>
@@ -95,12 +105,14 @@ export const PrivacySection = () => {
             <li>Prevent fraud and abuse</li>
             <li>Comply with legal obligations</li>
           </ul>
-          <p className="mt-2 font-medium">We do NOT sell your personal data.</p>
+          <p className="mt-2 font-medium">We do NOT sell your personal data. Because... I'm lazy 🫩</p>
         </div>
 
         {/* 4. Google Sign-In */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">4. Google Sign-In</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            4. Google Sign-In & Authentication
+          </h2>
           <p>
             We use Google authentication services. When you sign in with Google,
             we receive only basic profile information such as your name, email,
@@ -111,7 +123,9 @@ export const PrivacySection = () => {
 
         {/* 5. Data Storage */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">5. Data Storage and Security</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            5. Data Storage & Security
+          </h2>
           <p>
             We use Supabase to store account data, greeting content, and uploaded
             files. Security measures include encrypted HTTPS connections,
@@ -122,7 +136,9 @@ export const PrivacySection = () => {
 
         {/* 6. File Uploads */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">6. File Uploads</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            6. File Uploads & Content Responsibility
+          </h2>
           <p>
             Uploaded images and music files are stored securely and accessible
             only through generated links. Users are responsible for ensuring
@@ -132,7 +148,9 @@ export const PrivacySection = () => {
 
         {/* 7. Data Retention */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">7. Data Retention</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            7. Data Retention
+          </h2>
           <p>
             We retain your data as long as your account is active, until greetings
             expire (if applicable), or until deletion is requested. Certain data
@@ -142,7 +160,9 @@ export const PrivacySection = () => {
 
         {/* 8. Account Deletion */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">8. Account Deletion</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            8. Account Deletion
+          </h2>
           <p>
             You may request account deletion by contacting:
             <br />
@@ -152,16 +172,22 @@ export const PrivacySection = () => {
 
         {/* 9. Cookies */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">9. Cookies and Tracking</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            9. Cookies & Tracking
+          </h2>
           <p>
             We may use cookies to maintain login sessions and improve user
             experience. You may disable cookies in your browser settings.
+            Then… I don't know how to track, so just chill and use the service 
+            without worrying about it 😎.
           </p>
         </div>
 
         {/* 10. Third-Party Services */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">10. Third-Party Services</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            10. Third-Party Services
+          </h2>
           <p>
             We rely on Supabase (Database & Storage), Google (Authentication),
             and Cashfree Payments (Payment processing). Each service has its own
@@ -171,7 +197,9 @@ export const PrivacySection = () => {
 
         {/* 11. Compliance */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">11. Data Protection (India)</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            11. Compliance with Indian Laws
+          </h2>
           <p>
             We process personal data in accordance with applicable Indian data
             protection laws and regulations.
@@ -180,7 +208,9 @@ export const PrivacySection = () => {
 
         {/* 12. Children */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">12. Children's Privacy</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            12. Children's Privacy
+          </h2>
           <p>
             Our service is not intended for children under 15 years of age. We do
             not knowingly collect data from minors.
@@ -189,7 +219,9 @@ export const PrivacySection = () => {
 
         {/* 13. Updates */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">13. Changes to This Policy</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            13. Updates to Privacy Policy
+          </h2>
           <p>
             We may update this Privacy Policy from time to time. Updates will be
             posted on this page.
@@ -198,7 +230,9 @@ export const PrivacySection = () => {
 
         {/* 14. Contact */}
         <div>
-          <h3 className="font-semibold text-lg mb-2">14. Contact Information</h3>
+          <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
+            14. Contact Information
+          </h2>
           <p>
             Email: samuvel072@gmail.com
             <br />
@@ -206,7 +240,7 @@ export const PrivacySection = () => {
          {/* Social Buttons */}
         <div className="flex flex-wrap justify-end gap-4 mt-8">
          <a 
-             href="mailto:samuvel072@gmail.com?subject=🌟%20Message%20from%20SpecialWishes%20User <<          >>" 
+             href="mailto:samuvel072@gmail.com?subject=🌟%20Message%20from%20Special-Wishes%20User ((        ))" 
              className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
          >
              <b> Email Me </b>
