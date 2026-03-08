@@ -152,7 +152,7 @@ const Premium = () => {
       buttonShadow: "rgba(255, 0, 242, 0.31)",
       gradient: "linear-gradient(135deg, #fc08f4, #e7e7e7a9)",
       barGradient: "linear-gradient(90deg, #db2398, #bd3aa7, #b90a84)",
-      badge: "22 Greetings",
+      badge: "20+2 Greetings",
       features: [
         "Create 22 Cinematic Greetings",
         "Priority Processing",
@@ -175,7 +175,7 @@ const Premium = () => {
       buttonShadow: "rgba(14,165,233,0.35)",
       gradient: "linear-gradient(135deg, #0284c7, #e7e7e7c7)",
       barGradient: "linear-gradient(90deg, #0284c7, #0ea5e9, #38bdf8)",
-      badge: "45 Greetings",
+      badge: "40+5 Greetings",
       features: [
         "Create 45 Cinematic Greetings",
         "Priority Processing",
