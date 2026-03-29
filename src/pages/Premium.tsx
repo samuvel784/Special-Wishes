@@ -1,7 +1,7 @@
 import PageLayout from "@/components/PageLayout";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
-import { supabase, User } from '@/lib/supabaseClient';
+import { supabase, User,  } from '@/lib/supabaseClient';
 
 <<<<<<< HEAD
 =======
@@ -19,7 +19,7 @@ declare global {
     Cashfree: Cashfree;
   }
 }
-
+const [user, setUser] = useState<User | null>(null);
 const Premium = () => {
   // ─── STATE ─────────────────────────────────────────────────────────────────
   const [loading, setLoading] = useState<string | null>(null);
