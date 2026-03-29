@@ -47,30 +47,30 @@ const getDeviceConfig = () => {
   
   if (isMobile || isLowEnd) {
     return {
-      MAX_HEARTS: 40,
-      SPAWN_RATE: 30,
-      MIN_HEART_SIZE: 15,
-      MAX_HEART_SIZE: 22,
-      EXPLOSION_POWER_MIN: 8,
-      EXPLOSION_POWER_MAX: 15,
-      GRAVITY: 0.35,
-      WIND_FORCE: 0.2,
+      MAX_HEARTS: 60,
+      SPAWN_RATE: 15,
+      MIN_HEART_SIZE: 18,
+      MAX_HEART_SIZE: 26,
+      EXPLOSION_POWER_MIN: 10,
+      EXPLOSION_POWER_MAX: 18,
+      GRAVITY: 0.4,
+      WIND_FORCE: 0.25,
       FADE_OUT_TIME: 4000,
       CLEANUP_DELAY: 5000,
     };
   }
   
   return {
-    MAX_HEARTS: 70,
-    SPAWN_RATE: 20,
-    MIN_HEART_SIZE: 18,
-    MAX_HEART_SIZE: 26,
-    EXPLOSION_POWER_MIN: 10,
-    EXPLOSION_POWER_MAX: 18,
-    GRAVITY: 0.45,
-    WIND_FORCE: 0.25,
-    FADE_OUT_TIME: 4500,
-    CLEANUP_DELAY: 5500,
+    MAX_HEARTS: 120,
+    SPAWN_RATE: 8,
+    MIN_HEART_SIZE: 20,
+    MAX_HEART_SIZE: 32,
+    EXPLOSION_POWER_MIN: 12,
+    EXPLOSION_POWER_MAX: 22,
+    GRAVITY: 0.5,
+    WIND_FORCE: 0.3,
+    FADE_OUT_TIME: 5000,
+    CLEANUP_DELAY: 6000,
   };
 };
 
@@ -275,11 +275,23 @@ export default function HeartStormWrapper() {
             top: `${heart.y}px`,
             width: `${heart.size}px`,
             height: `${heart.size}px`,
-            backgroundColor: heart.color,
-            transform: `rotate(${heart.rotation}deg)`,
             opacity: heart.opacity,
           }}
-        />
+        >
+          <div
+            className="heart-inner"
+            style={{
+              transform: `rotate(${heart.rotation}deg)`,
+            }}
+          >
+            <div
+              className="heart-shape"
+              style={{
+                backgroundColor: heart.color,
+              }}
+            />
+          </div>
+        </div>
       ))}
     </div>
   );
