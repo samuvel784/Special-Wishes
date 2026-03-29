@@ -76,15 +76,24 @@
     @apply border-border;
   }
 
+  html {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+  
+  html::-webkit-scrollbar {
+    display: none !important;
+  }
+
   body {
     @apply bg-background text-foreground font-body antialiased;
     overflow-y: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
   }
 
   body::-webkit-scrollbar {
-    display: none;
+    display: none !important;
   }
 
   html, body, #root {
