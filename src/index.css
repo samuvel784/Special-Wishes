@@ -201,25 +201,7 @@
   .backface-hidden { backface-visibility: hidden; }
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--primary) / 0.3);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary) / 0.5);
-}
-
+/* Scrollbar hidden - scroll still works */
 
 @layer components {
   .glass-card {
@@ -677,25 +659,6 @@
 .animate-bokeh-pulse { animation: bokeh-pulse 8s ease-in-out infinite; }
 .animate-dust-float { animation: dust-float 20s ease-in-out infinite; }
 .animate-breathing-glow { animation: breathing-glow 6s ease-in-out infinite; }
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: hsl(var(--muted));
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--primary) / 0.3);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--primary) / 0.5);
-}
 
 /* Beautiful starry night background */
 .starry-background {
