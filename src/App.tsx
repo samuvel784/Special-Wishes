@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { useEffect, useState, lazy, Suspense } from "react";
+import { BrowserRouter, Routes, Route, useParams, Navigate } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "./App.css";
 
@@ -14,24 +14,38 @@ import { supabase } from "@/lib/supabaseClient";
 // Loader
 import HeartLoader from "./components/HeartLoader";
 
-// Pages
-import Index from "./pages/Index";
-import ViewGreeting from "./pages/ViewGreeting";
-import GreetingView from "./pages/GreetingView";
-import NotFound from "./pages/NotFound";
-import GoogleAuth from "./pages/GoogleAuth";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Terms from "./pages/Terms";
-import Privacy from "./pages/Privacy";
-import Information from "./pages/Information";
-import Premium from "./pages/Premium";
-import PremiumSuccess from "./pages/PremiumSuccess";
-import { DiagnosticPage } from "./components/DiagnosticPage";
-import HeartStormWrapper from "./pages/HeartStormWrapper";
-import ThankYouPage from "./pages/ThankYouPage";
+// Pages - Lazy loaded for performance
+const Index = lazy(() => import("./pages/Index"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ViewGreeting = lazy(() => import("./pages/ViewGreeting"));
+const GreetingView = lazy(() => import("./pages/GreetingView"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const GoogleAuth = lazy(() => import("./pages/GoogleAuth"));
+const About = lazy(() => import("./pages/About"));
+const Contact = lazy(() => import("./pages/Contact"));
+const Terms = lazy(() => import("./pages/Terms"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const Information = lazy(() => import("./pages/Information"));
+const Premium = lazy(() => import("./pages/Premium"));
+const PremiumSuccess = lazy(() => import("./pages/PremiumSuccess"));
+const HeartStormWrapper = lazy(() => import("./pages/HeartStormWrapper"));
+const ThankYouPage = lazy(() => import("./pages/ThankYouPage"));
+const DiagnosticPage = lazy(() => import("./components/DiagnosticPage").then(m => ({ default: m.DiagnosticPage })));
+const CreateGreetingForm = lazy(() => import("./components/CreateGreetingForm"));
 
 const queryClient = new QueryClient();
+
+const EditGreetingRoute = () => {
+  const { id } = useParams<{ id: string }>();
+  if (!id) return <Navigate to="/dashboard" />;
+  return <CreateGreetingForm onBack={() => window.history.back()} greetingId={id} />;
+};
+
+const PageLoader = () => (
+  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-cream to-champagne/30">
+    <HeartLoader isLoading={true} />
+  </div>
+);
 
 const App = () => {
   const [loading, setLoading] = useState(true);
@@ -59,23 +73,23 @@ const App = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Copy protection (basic deterrent)
-  
-
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
         <Sonner position="top-center" />
 
-        {/* ❤️ Heart Loader */}
-        <HeartLoader isLoading={loading} />
+        {/* Heart Loader - shows during initial load */}
+        {loading && <HeartLoader isLoading={loading} />}
 
-        {!loading && (
-          <BrowserRouter>
+        {/* BrowserRouter at top level - routes available immediately */}
+        <BrowserRouter>
+          <Suspense fallback={<PageLoader />}>
             <Routes>
               {/* Core Routes */}
               <Route path="/" element={<Index />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard/edit/:id" element={<EditGreetingRoute />} />
               <Route path="/google-auth" element={<GoogleAuth />} />
               <Route path="/diagnostic" element={<DiagnosticPage />} />
 
@@ -103,8 +117,8 @@ const App = () => {
               {/* 404 */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-          </BrowserRouter>
-        )}
+          </Suspense>
+        </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
   );

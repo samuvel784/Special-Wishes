@@ -95,11 +95,11 @@ export default function PremiumSuccess() {
           setMessage(data.message || "Payment verification failed.");
           setDebugInfo(`Backend message: ${data.message}`);
         }
-      } catch (error: any) {
+      } catch (error: unknown) {
         console.error("💥 Verification error:", error);
         setStatus("error");
         setMessage("Failed to credit tokens. Contact support.");
-        setDebugInfo(`Error: ${error.message || "Unknown error"}`);
+        setDebugInfo(`Error: ${error instanceof Error ? error.message : "Unknown error"}`);
       }
     };
 
@@ -122,7 +122,7 @@ export default function PremiumSuccess() {
               style={{
                 left: `${Math.random() * 100}%`,
                 animationDelay: `${Math.random() * 5}s`,
-                // @ts-ignore
+                // Custom CSS property for animation
                 '--heart-x': `${(Math.random() - 0.5) * 200}px`
               } as React.CSSProperties}
             >

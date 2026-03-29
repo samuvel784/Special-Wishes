@@ -1,18 +1,33 @@
 import PageLayout from "@/components/PageLayout";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { useState, useEffect } from "react";
-import { supabase } from '@/lib/supabaseClient';
+import { supabase, User } from '@/lib/supabaseClient';
 
+<<<<<<< HEAD
+=======
+type Cashfree = {
+  new (options: { mode: string }): Cashfree;
+  checkout: (options: {
+    paymentSessionId: string;
+    redirectTarget: string;
+  }) => void;
+};
+
+>>>>>>> 8089876 (Update: dashboard system, fixes, UI improvements)
 declare global {
   interface Window {
-    Cashfree: any;
+    Cashfree: Cashfree;
   }
 }
 
 const Premium = () => {
   // ─── STATE ─────────────────────────────────────────────────────────────────
   const [loading, setLoading] = useState<string | null>(null);
+<<<<<<< HEAD
   const [user, setUser] = useState<any>(null);
+=======
+  const [user, setUser] = useState<User | null>(null);
+>>>>>>> 8089876 (Update: dashboard system, fixes, UI improvements)
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {

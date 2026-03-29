@@ -29,6 +29,11 @@ export type Database = {
           short_code: string
           title: string
           updated_at: string
+          user_id: string | null
+          views_count: number
+          last_viewed_at: string | null
+          is_active: boolean
+          share_link: string | null
         }
         Insert: {
           created_at?: string
@@ -44,6 +49,11 @@ export type Database = {
           short_code: string
           title: string
           updated_at?: string
+          user_id?: string | null
+          views_count?: number
+          last_viewed_at?: string | null
+          is_active?: boolean
+          share_link?: string | null
         }
         Update: {
           created_at?: string
@@ -59,8 +69,45 @@ export type Database = {
           short_code?: string
           title?: string
           updated_at?: string
+          user_id?: string | null
+          views_count?: number
+          last_viewed_at?: string | null
+          is_active?: boolean
+          share_link?: string | null
         }
         Relationships: []
+      }
+      greeting_views: {
+        Row: {
+          id: string
+          greeting_id: string
+          viewed_at: string
+          viewer_ip: string | null
+          viewer_user_agent: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          greeting_id: string
+          viewed_at?: string
+          viewer_ip?: string | null
+          viewer_user_agent?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          greeting_id?: string
+          viewed_at?: string
+          viewer_ip?: string | null
+          viewer_user_agent?: string | null
+          created_at?: string
+        }
+        Relationships: [{
+          foreignKeyName: "greeting_views_greeting_id_fkey"
+          columns: ["greeting_id"]
+          referencedRelation: "greetings"
+          referencedColumns: ["id"]
+        }]
       }
     }
     Views: {

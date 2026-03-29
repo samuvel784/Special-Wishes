@@ -1,20 +1,22 @@
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
 import { useEffect, useState, useRef } from "react";
-import { Heart, Sparkles, Gift, ArrowRight, Mail, Coins } from "lucide-react";
+import { Heart, Sparkles, Gift, ArrowRight, Coins, LayoutDashboard, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import CreateGreetingForm from "@/components/CreateGreetingForm";
 import { occasions, Occasion } from "@/types/greeting";
+import type { User } from "@supabase/supabase-js";
+import { RealtimeChannel } from "@supabase/supabase-js";
 
 const Index = () => {
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
   const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [userTokens, setUserTokens] = useState<number>(0);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const profileChannelRef = useRef<any>(null);
+  const profileChannelRef = useRef<RealtimeChannel | null>(null);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
 
   // =========================
@@ -57,7 +59,7 @@ const Index = () => {
   useEffect(() => {
     let isMounted = true;
 
-    const setupUser = async (currentUser: any) => {
+    const setupUser = async (currentUser: User | null) => {
       if (!isMounted) return;
 
       setUser(currentUser);
@@ -174,65 +176,115 @@ const Index = () => {
         <div className="absolute bottom-20 right-10 text-6xl opacity-10 animate-float-delayed">🎁</div>
       </div>
 
-      {/* TOP-RIGHT AUTH & TOKEN UI */}
-      <div className="fixed top-4 right-4 z-50 flex items-center gap-3">
-        {!user ? (
-          <button
-            onClick={() => navigate("/google-auth")}
-            className="px-6 py-2 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-sm font-bold shadow-lg transition-all hover:scale-105 active:scale-95"
-          >
-           Sign Up
-          </button>
-        ) : (
-          <div className="flex items-center gap-2">
+      {/* Glass Morphism Navbar */}
+      <div className="fixed top-0 left-0 right-0 z-50 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            {/* Logo */}
             <div 
-              onClick={() => navigate("/premium")}
-              className="flex items-center gap-2 bg-white/80 backdrop-blur-md border border-gold/30 px-3 py-1.5 rounded-full shadow-sm cursor-pointer hover:bg-gold/10 transition-colors"
+              className="flex items-center gap-2 cursor-pointer group"
+              onClick={() => navigate("/")}
             >
-              <Coins className="w-4 h-4 text-amber-500" fill="currentColor" />
-              <span className="text-sm font-bold text-gray-700">{userTokens} Tokens</span>
+              <img 
+                src="/heart.ico" 
+                alt="Heart" 
+                className="w-10 h-10 object-contain group-hover:scale-110 transition-transform"
+              />
+              <span className="font-display font-bold text-lg text-foreground group-hover:text-primary transition-colors">
+                Special Wishes
+              </span>
             </div>
 
-            <div className="relative" ref={menuRef}>
-              <img
-                src={user?.user_metadata?.avatar_url || "https://ui-avatars.com/api/?name=User&background=random"}
-                alt="Profile"
-                referrerPolicy="no-referrer"
-                onClick={() => setOpen((v) => !v)}
-                className="w-10 h-10 rounded-full cursor-pointer border-2 border-primary object-cover hover:ring-4 ring-primary/20 transition-all"
-              />
+            {/* Auth Section */}
+            <div className="flex items-center gap-2 md:gap-4">
+              {/* Nav Links - Right aligned */}
+              <div className="hidden md:flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate("/about")}
+                  className="text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-primary/10"
+                >
+                  About
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate("/contact")}
+                  className="text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-primary/10"
+                >
+                  Contact
+                </Button>
+              </div>
 
-              {open && (
-                <div className="absolute right-0 mt-3 w-40 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden animate-in fade-in zoom-in duration-200">
-                  <div className="px-4 py-2 border-b border-gray-50 bg-gray-50/50">
-                    <p className="text-[10px] uppercase tracking-wider text-gray-500 font-bold">Account</p>
+              {!user ? (
+                <button
+                  onClick={() => navigate("/google-auth")}
+                  className="px-5 py-2 rounded-full bg-gradient-to-r from-primary to-coral hover:from-primary/90 hover:to-coral/90 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all hover:scale-105 active:scale-95"
+                >
+                 Sign Up
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <div 
+                    onClick={() => navigate("/premium")}
+                    className="flex items-center gap-2 bg-amber-50/80 backdrop-blur-sm border border-amber-200/50 px-3 py-1.5 rounded-full cursor-pointer hover:bg-amber-100/50 transition-colors"
+                  >
+                    <Coins className="w-4 h-4 text-amber-500" fill="currentColor" />
+                    <span className="text-sm font-semibold text-amber-700">{userTokens}</span>
                   </div>
-                  <button
-                    onClick={() => { navigate("/premium"); setOpen(false); }}
-                    className="w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-rose-50 text-left flex items-center gap-2"
-                  >
-                    <Sparkles className="w-4 h-4 text-rose-400" /> Buy Tokens
-                  </button>
-                  <button
-                    onClick={logout}
-                    className="w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left border-t border-gray-50"
-                  >
-                    Logout
-                  </button>
+
+                  <div className="relative" ref={menuRef}>
+                    <img
+                      src={user?.user_metadata?.avatar_url || "https://ui-avatars.com/api/?name=User&background=random"}
+                      alt="Profile"
+                      referrerPolicy="no-referrer"
+                      onClick={() => setOpen((v) => !v)}
+                      className="w-9 h-9 rounded-full cursor-pointer border-2 border-white shadow-md hover:ring-4 ring-primary/20 transition-all"
+                    />
+
+                    {open && (
+                      <div className="absolute right-0 mt-3 w-56 bg-white/90 backdrop-blur-xl rounded-xl shadow-xl border border-gray-100/50 overflow-hidden animate-in fade-in zoom-in duration-200">
+                        <div className="px-4 py-3 border-b border-gray-100/50 bg-gray-50/50">
+                          <p className="text-sm font-semibold text-foreground">{user.user_metadata?.name || "User"}</p>
+                          <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                        </div>
+                        <div className="py-1">
+                          <button
+                            onClick={() => { navigate("/dashboard"); setOpen(false); }}
+                            className="w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-rose-50 text-left flex items-center gap-3"
+                          >
+                            <LayoutDashboard className="w-4 h-4 text-rose-500" /> Dashboard
+                          </button>
+                          <button
+                            onClick={() => { navigate("/premium"); setOpen(false); }}
+                            className="w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-rose-50 text-left flex items-center gap-3"
+                          >
+                            <Sparkles className="w-4 h-4 text-rose-500" /> Buy Tokens
+                          </button>
+                          <div className="border-t border-gray-100 my-1" />
+                          <button
+                            onClick={logout}
+                            className="w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left flex items-center gap-3"
+                          >
+                            <span className="transform scale-90">🚪</span> Logout
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Hero Section */}
-      <section className="relative pt-8 sm:pt-12 pb-8 sm:pb-10 px-3 sm:px-4">
+      <section className="relative pt-24 sm:pt-28 pb-8 sm:pb-10 px-3 sm:px-4">
         <div className="max-w-4xl mx-auto text-center">
           <div className="flex justify-center mb-6 sm:mb-8 animate-scale-in">
             <div className="relative">
-              <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary via-coral to-rose-gold flex items-center justify-center shadow-2xl animate-float">
-                <Mail className="w-15 h-15 sm:w-14 sm:h-14 text-white"  />
+              <div className="w-20 h-20 sm:w-28 sm:h-28 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary via-coral to-rose-gold flex items-center justify-center shadow-2xl animate-float overflow-hidden">
+                <Mail className="w-14 h-14 sm:w-20 sm:h-20 text-white" />
               </div>
               <div className="absolute -top-3 -right-2 sm:-top-3 sm:-right-3 w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-gold to-amber-500 flex items-center justify-center shadow-lg animate-sparkle">
                 <Sparkles className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white" fill="white" />

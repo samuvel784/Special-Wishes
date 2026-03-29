@@ -6,96 +6,70 @@
 
 @layer base {
   :root {
-    --background: 30 20% 98%;
-    --foreground: 30 10% 15%;
+    /* Premium Light Theme - Clean & Professional */
+    --background: 0 0% 100%;
+    --foreground: 210 20% 15%;
 
-    --card: 30 30% 97%;
-    --card-foreground: 30 10% 15%;
+    --card: 0 0% 98%;
+    --card-foreground: 210 20% 15%;
 
-    --popover: 30 30% 97%;
-    --popover-foreground: 30 10% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 20% 15%;
 
-    --primary: 350 65% 55%;
+    --primary: 350 82% 55%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 35 60% 90%;
-    --secondary-foreground: 30 10% 25%;
+    --secondary: 340 60% 96%;
+    --secondary-foreground: 210 20% 25%;
 
-    --muted: 30 20% 94%;
-    --muted-foreground: 30 10% 45%;
+    --muted: 210 10% 96%;
+    --muted-foreground: 210 10% 45%;
 
-    --accent: 40 70% 60%;
-    --accent-foreground: 30 10% 15%;
+    --accent: 35 90% 55%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 20% 88%;
-    --input: 30 20% 88%;
-    --ring: 350 65% 55%;
+    --border: 210 15% 90%;
+    --input: 210 15% 90%;
+    --ring: 350 82% 55%;
 
     --radius: 1rem;
 
-    /* Custom greeting card colors */
-    --rose-gold: 350 45% 65%;
-    --champagne: 40 50% 85%;
-    --coral: 15 80% 65%;
-    --blush: 350 40% 92%;
-    --gold: 45 80% 55%;
-    --cream: 40 40% 96%;
+    /* Custom Colors */
+    --rose-gold: 350 45% 70%;
+    --champagne: 40 30% 92%;
+    --coral: 15 85% 65%;
+    --blush: 350 40% 95%;
+    --gold: 38 90% 55%;
+    --cream: 40 20% 97%;
     
-    /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(350, 65%, 55%), hsl(15, 80%, 65%));
-    --gradient-gold: linear-gradient(135deg, hsl(45, 80%, 55%), hsl(35, 70%, 70%));
-    --gradient-romantic: linear-gradient(135deg, hsl(350, 45%, 65%), hsl(320, 50%, 60%));
-    --gradient-celebration: linear-gradient(135deg, hsl(40, 70%, 60%), hsl(350, 65%, 55%));
-    --gradient-card: linear-gradient(180deg, hsl(30, 30%, 97%), hsl(40, 40%, 96%));
-    --gradient-envelope: linear-gradient(180deg, hsl(35, 60%, 90%), hsl(40, 50%, 85%));
+    /* Premium Gradients */
+    --gradient-primary: linear-gradient(135deg, #e11d48 0%, #f43f5e 50%, #fb7185 100%);
+    --gradient-gold: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #fcd34d 100%);
+    --gradient-romantic: linear-gradient(135deg, #ec4899 0%, #f472b6 50%, #fbcfe8 100%);
+    --gradient-celebration: linear-gradient(135deg, #f59e0b 0%, #ec4899 100%);
+    --gradient-card: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+    --gradient-envelope: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+    --gradient-hero: linear-gradient(135deg, #fff1f2 0%, #fce7f3 50%, #faf5ff 100%);
 
-    /* Shadows */
-    --shadow-soft: 0 10px 30px -10px hsl(350 65% 55% / 0.3);
-    --shadow-card: 0 8px 40px -8px hsl(30 10% 15% / 0.12);
-    --shadow-envelope: 0 20px 60px -15px hsl(30 10% 15% / 0.25);
-    --shadow-glow: 0 0 40px hsl(350 65% 55% / 0.3);
+    /* Refined Shadows */
+    --shadow-soft: 0 4px 20px -4px rgba(225, 29, 72, 0.15);
+    --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.08);
+    --shadow-envelope: 0 20px 50px -15px rgba(0, 0, 0, 0.15);
+    --shadow-glow: 0 0 30px rgba(225, 29, 72, 0.25);
+    --shadow-elevated: 0 10px 40px -10px rgba(0, 0, 0, 0.1);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-  }
-
-  .dark {
-    --background: 30 15% 8%;
-    --foreground: 30 20% 95%;
-
-    --card: 30 15% 12%;
-    --card-foreground: 30 20% 95%;
-
-    --popover: 30 15% 12%;
-    --popover-foreground: 30 20% 95%;
-
-    --primary: 350 60% 60%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 30 15% 18%;
-    --secondary-foreground: 30 20% 90%;
-
-    --muted: 30 15% 18%;
-    --muted-foreground: 30 15% 60%;
-
-    --accent: 40 65% 55%;
-    --accent-foreground: 30 15% 8%;
-
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 30 15% 20%;
-    --input: 30 15% 20%;
-    --ring: 350 60% 60%;
+    /* Sidebar */
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 210 20% 15%;
+    --sidebar-primary: 350 82% 55%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 340 60% 96%;
+    --sidebar-accent-foreground: 210 20% 25%;
+    --sidebar-border: 210 15% 90%;
+    --sidebar-ring: 350 82% 55%;
   }
 
   * {

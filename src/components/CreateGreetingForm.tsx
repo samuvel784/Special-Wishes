@@ -13,7 +13,8 @@ import {
   ImageIcon,
   Mail,
   MessageCircle,
-  SendHorizontal
+  SendHorizontal,
+  Sparkles
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -26,12 +27,14 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabaseClient';
-import { Occasion, GreetingData } from '@/types/greeting';
+import type { User } from '@supabase/supabase-js';
+import { Occasion, GreetingData, occasions } from '@/types/greeting';
 import { cn } from '@/lib/utils';
 
 interface CreateGreetingFormProps {
-  occasion: Occasion;
+  occasion?: Occasion;
   onBack: () => void;
+  greetingId?: string;
 }
 
 // ===== HELPER FUNCTIONS (Outside component) =====
@@ -66,11 +69,15 @@ const generateUniqueShortCode = async (): Promise<string> => {
   throw new Error("Failed to generate unique short code");
 };
 
-const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
+const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingFormProps) => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [loadingGreeting, setLoadingGreeting] = useState(false);
+  const [currentOccasion, setCurrentOccasion] = useState<Occasion | undefined>(occasion);
+  const [showTokenWarning, setShowTokenWarning] = useState(false);
   const [formData, setFormData] = useState({
-    title: `Happy ${occasion.name}!`,
+    title: occasion ? `Happy ${occasion.name}!` : '',
     recipientName: '',
     senderName: '',
     password: '',
@@ -79,7 +86,9 @@ const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
   const [messages, setMessages] = useState<string[]>(['']);
   const [images, setImages] = useState<File[]>([]);
   const [imagePreview, setImagePreview] = useState<string[]>([]);
+  const [existingImages, setExistingImages] = useState<string[]>([]);
   const [musicFile, setMusicFile] = useState<File | null>(null);
+  const [existingMusicUrl, setExistingMusicUrl] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<Date | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
@@ -101,6 +110,63 @@ const CreateGreetingForm = ({ occasion, onBack }: CreateGreetingFormProps) => {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  // Load existing greeting when editing
+  useEffect(() => {
+    if (!greetingId) return;
+
+    const loadGreeting = async () => {
+      setLoadingGreeting(true);
+      try {
+        const { data, error } = await supabase
+          .from("greetings")
+          .select("*")
+          .eq("id", greetingId)
+          .single();
+
+        if (error) throw error;
+
+        if (data) {
+          setIsEditing(true);
+          setFormData({
+            title: data.title || '',
+            recipientName: data.recipient_name || '',
+            senderName: data.sender_name || '',
+            password: data.password || '',
+          });
+
+          setMessages(data.messages || ['']);
+          
+          if (data.images && data.images.length > 0) {
+            setExistingImages(data.images);
+            setImagePreview(data.images);
+          }
+
+          if (data.music_url) {
+            setExistingMusicUrl(data.music_url);
+          }
+
+          if (data.expires_at) {
+            setExpiresAt(new Date(data.expires_at));
+          }
+
+          // Find the occasion
+          const occ = occasions.find(o => o.id === data.occasion);
+          if (occ) {
+            setCurrentOccasion(occ);
+          }
+        }
+      } catch (error) {
+        console.error("Error loading greeting:", error);
+        toast.error("Failed to load greeting");
+        navigate("/dashboard");
+      } finally {
+        setLoadingGreeting(false);
+      }
+    };
+
+    loadGreeting();
+  }, [greetingId, navigate]);
 
   // ===== IMAGE HANDLERS =====
 const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -206,7 +272,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
       return;
     }
 
-    if (images.length === 0) {
+    if (images.length === 0 && existingImages.length === 0) {
       toast.error('Please upload at least one image');
       return;
     }
@@ -231,6 +297,52 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setIsSubmitting(true);
 
     try {
+      // ===== EDIT MODE =====
+      if (isEditing && greetingId) {
+        // Upload new images if any
+        const uploadedImageUrls: string[] = [...existingImages];
+        for (const file of images) {
+          const filePath = `${greetingId}/${crypto.randomUUID()}-${file.name}`;
+          const { error } = await supabase.storage.from("greeting-images").upload(filePath, file);
+          if (error) throw error;
+          const { data } = supabase.storage.from("greeting-images").getPublicUrl(filePath);
+          uploadedImageUrls.push(data.publicUrl);
+        }
+
+        // Upload new music if any
+        let musicUrl = existingMusicUrl;
+        if (musicFile) {
+          const musicPath = `${greetingId}/${crypto.randomUUID()}-${musicFile.name}`;
+          const { error } = await supabase.storage.from("greeting-music").upload(musicPath, musicFile);
+          if (error) throw error;
+          const { data } = supabase.storage.from("greeting-music").getPublicUrl(musicPath);
+          musicUrl = data.publicUrl;
+        }
+
+        // Update database
+        const { error: dbError } = await supabase
+          .from("greetings")
+          .update({
+            title: formData.title,
+            recipient_name: formData.recipientName,
+            sender_name: formData.senderName,
+            messages: filteredMessages,
+            images: uploadedImageUrls,
+            music_url: musicUrl,
+            password: formData.password || null,
+            expires_at: expiresAt.toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", greetingId);
+
+        if (dbError) throw dbError;
+
+        toast.success("Greeting updated successfully!");
+        navigate("/dashboard");
+        return;
+      }
+
+      // ===== CREATE MODE =====
       // 🔹 1️⃣ Fetch latest tokens from DB
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
@@ -243,8 +355,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
       const currentTokens = profile?.tokens ?? 0;
 
       if (currentTokens < 100) {
-        toast.error('Insufficient tokens! Please buy more.');
-        navigate('/premium');
+        setShowTokenWarning(true);
         setIsSubmitting(false);
         return;
       }
@@ -316,7 +427,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
       const { error: dbError } = await supabase.from("greetings").insert({
         user_id: user.id,
         short_code: shortCode,
-        occasion: occasion.id,
+        occasion: currentOccasion?.id,
         title: formData.title,
         recipient_name: formData.recipientName,
         sender_name: formData.senderName,
@@ -326,7 +437,8 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         password: formData.password || null,
         expires_at: expiresAt.toISOString(),
         share_link: shareLink,
-        is_premium: false,
+        is_active: true,
+        views_count: 0,
       });
 
       if (dbError) throw dbError;
@@ -334,7 +446,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
       // Save to localStorage for offline access
       const greetingData: GreetingData = {
         id: shortCode,
-        occasion: occasion.id,
+        occasion: currentOccasion?.id || 'birthday',
         title: formData.title,
         recipientName: formData.recipientName,
         senderName: formData.senderName,
@@ -528,6 +640,67 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     );
   }
 
+  // ===== LOADING STATE =====
+  if (loadingGreeting) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-muted-foreground">Loading greeting...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ===== TOKEN WARNING MODAL =====
+  if (showTokenWarning) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-4 px-3 sm:py-8 sm:px-4 flex items-center justify-center">
+        <div className="max-w-md w-full glass-card rounded-2xl p-6 sm:p-8 text-center animate-fade-up">
+          <div className="w-16 h-16 mx-auto mb-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-full flex items-center justify-center">
+            <Sparkles className="w-8 h-8 text-amber-600" />
+          </div>
+          
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
+            Unlock Premium Features
+          </h2>
+          
+          <p className="text-muted-foreground mb-6 text-sm sm:text-base leading-relaxed">
+            Creating beautiful greetings is our passion, and we'd love to offer you the best experience! 
+            Upgrade to our Premium Plan to continue creating magical moments for your loved ones.
+          </p>
+
+          <div className="bg-amber-50/50 rounded-xl p-4 mb-6">
+            <p className="text-sm font-medium text-amber-800">
+              🎁 Get 100 tokens to create your first greeting!
+            </p>
+          </div>
+
+          <div className="flex flex-col gap-3">
+            <Button
+              onClick={() => navigate('/premium')}
+              variant="gradient"
+              className="w-full py-3"
+            >
+              Upgrade to Premium
+            </Button>
+            
+            <Button
+              onClick={() => {
+                setShowTokenWarning(false);
+                onBack();
+              }}
+              variant="outline"
+              className="w-full"
+            >
+              Maybe Later
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // ===== MAIN FORM =====
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-4 px-3 sm:py-8 sm:px-4">
@@ -539,9 +712,9 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
             <span className="hidden sm:inline">Back</span>
           </Button>
           <div className="flex-1 text-center">
-            <span className="text-3xl sm:text-4xl">{occasion.icon}</span>
+            <span className="text-3xl sm:text-4xl">{currentOccasion?.icon}</span>
             <h2 className="text-lg sm:text-2xl font-display font-bold text-foreground mt-1 sm:mt-2">
-              Create {occasion.name} Greeting
+              {isEditing ? 'Edit Greeting' : `Create ${currentOccasion?.name} Greeting`}
             </h2>
           </div>
           <div className="w-10 sm:w-20" />

@@ -10,6 +10,22 @@ import ImageSlideshow from '@/components/ImageSlideshow';
 import RomanticLetterCard from '@/components/RomanticLetterCard';
 import FinalMessageCard from '@/components/FinalMessageCard';
 
+interface GreetingRow {
+  id: string;
+  occasion: string;
+  title: string;
+  recipient_name: string;
+  sender_name: string;
+  messages: string[];
+  final_message?: string;
+  images?: string[];
+  music_url?: string;
+  password?: string;
+  created_at: string;
+  expires_at?: string;
+  short_code?: string;
+}
+
 // Global image cache
 const imageCache = new Map<string, HTMLImageElement>();
 
@@ -65,7 +81,7 @@ const GreetingView = () => {
         .from('greetings')
         .select('*')
         .eq('short_code', shortCode)
-        .maybeSingle(); // safe with RLS
+        .maybeSingle() as { data: GreetingRow | null; error: Error | null };
 
       if (error || !data) {
         setNotFound(true);
@@ -80,6 +96,19 @@ const GreetingView = () => {
         return;
       }
 
+      // Track view
+      try {
+        await supabase.rpc('increment_greeting_views', { p_greeting_id: data.id });
+        
+        // Also insert into greeting_views for analytics
+        await supabase.from('greeting_views').insert({
+          greeting_id: data.id,
+          viewer_user_agent: navigator.userAgent
+        });
+      } catch (viewError) {
+        console.error('Error tracking view:', viewError);
+      }
+
       // Map data to GreetingData type
       const greetingData: GreetingData = {
         id: data.id,
@@ -88,9 +117,9 @@ const GreetingView = () => {
         recipientName: data.recipient_name,
         senderName: data.sender_name,
         messages: data.messages || [],
-        finalMessage: (data as any).final_message || undefined,
-        images: (data as any).images || [],
-        musicUrl: (data as any).music_url || undefined,
+        finalMessage: data.final_message || undefined,
+        images: data.images || [],
+        musicUrl: data.music_url || undefined,
         password: data.password || undefined,
         createdAt: new Date(data.created_at),
       };
