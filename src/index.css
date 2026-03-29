@@ -77,15 +77,20 @@
   }
 
   body {
-    @apply bg-background text-foreground font-body antialiased overflow-x-hidden;
-    overflow-y: hidden;
+    @apply bg-background text-foreground font-body antialiased;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  body::-webkit-scrollbar {
+    display: none;
   }
 
   html, body, #root {
     height: 100%;
     margin: 0;
     padding: 0;
-    overflow: hidden;
   }
 
   h1, h2, h3, h4, h5, h6 {
