@@ -195,7 +195,8 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
 
   if (validFiles.length === 0) return; // No valid files
 
-  if (images.length + validFiles.length > 5) {
+  const totalImages = images.length + existingImages.length + validFiles.length;
+  if (totalImages > 5) {
     toast.error("Maximum 5 images allowed");
     return;
   }
@@ -216,8 +217,19 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
 };
 
   const removeImage = (index: number) => {
-    setImages(prev => prev.filter((_, i) => i !== index));
-    setImagePreview(prev => prev.filter((_, i) => i !== index));
+    const totalNewImages = images.length;
+    const totalExistingImages = existingImages.length;
+    
+    if (index < totalExistingImages) {
+      // Removing an existing image
+      setExistingImages(prev => prev.filter((_, i) => i !== index));
+      setImagePreview(prev => prev.filter((_, i) => i !== index));
+    } else {
+      // Removing a new image (adjust index for existing images offset)
+      const newImageIndex = index - totalExistingImages;
+      setImages(prev => prev.filter((_, i) => i !== newImageIndex));
+      setImagePreview(prev => prev.filter((_, i) => i !== index));
+    }
   };
 
   // ===== MUSIC HANDLERS =====
@@ -854,7 +866,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
                 </div>
               ))}
               
-              {images.length < 5 && (
+              {images.length + existingImages.length < 5 && (
                 <label className="aspect-square rounded-lg sm:rounded-xl border-2 border-dashed border-primary/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300 group p-2">
                   <Upload className="w-5 h-5 sm:w-8 sm:h-8 text-muted-foreground mb-1 sm:mb-2 group-hover:text-primary transition-colors" />
                   <span className="text-[10px] sm:text-sm text-muted-foreground group-hover:text-primary transition-colors text-center">Add Photo</span>
