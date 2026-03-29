@@ -1,5 +1,6 @@
 /* =====================================================
-   HEART STORM - HEART SHAPE RENDERING
+   HEART STORM - PERFECT SMOOTH ANIMATION
+   Pink, Light Pink, Red, White hearts
    ===================================================== */
 
 .heart-storm-container {
@@ -9,13 +10,13 @@
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: radial-gradient(
-    circle at center,
-    #ffb3c6 0%,
-    #ff758f 40%,
-    #e11d48 70%,
-    #881337 100%
-  );
+ background: radial-gradient(
+  circle at center,
+  #ffb3c6 0%,
+  #ff758f 40%,
+  #e11d48 70%,
+  #881337 100%
+);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -24,8 +25,6 @@
   -webkit-user-select: none;
   -moz-user-select: none;
   touch-action: none;
-  -webkit-touch-callout: none;
-  -webkit-overflow-scrolling: none;
 }
 
 /* Instruction Text */
@@ -36,22 +35,21 @@
   transform: translate(-50%, -50%);
   text-align: center;
   color: rgba(255, 255, 255, 0.9);
-  font-size: clamp(20px, 5vw, 28px);
+  font-size: 28px;
   font-weight: 300;
   letter-spacing: 3px;
   z-index: 100;
   pointer-events: none;
   text-shadow: 0 0 20px rgba(255, 77, 109, 0.5);
   transition: opacity 0.5s ease;
-  padding: 20px;
 }
 
 .heart-instruction.hidden {
   opacity: 0;
 }
 
-.heart-title {
-  font-size: clamp(24px, 6vw, 42px);
+.heart-instruction-title {
+  font-size: 42px;
   font-weight: 600;
   margin-bottom: 20px;
   background: linear-gradient(45deg, #ff4d6d, #ff99ac, #ffffff);
@@ -60,133 +58,202 @@
   background-clip: text;
 }
 
-/* Heart Shape - Using border-radius technique */
+.heart-instruction-subtitle {
+  font-size: 18px;
+  margin-top: 15px;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 2px;
+}
+
+/* Heart Shape - Perfect CSS Heart */
 .heart {
   position: absolute;
+  transform-origin: center center;
+  will-change: transform, left, top;
   pointer-events: none;
-  z-index: 10;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.heart-inner {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-
-/* Classic CSS Heart using pseudo-elements */
-.heart-shape {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-
-.heart-shape::before,
-.heart-shape::after {
+.heart::before,
+.heart::after {
   content: "";
   position: absolute;
+  width: 100%;
+  height: 100%;
+  background: inherit;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(255, 77, 109, 0.3);
+}
+
+.heart::before {
+  top: -50%;
+  left: 0;
+}
+
+.heart::after {
+  left: -50%;
   top: 0;
-  width: 52%;
-  height: 80%;
-  border-radius: 50px 50px 0 0;
 }
 
-.heart-shape::before {
-  left: 50%;
-  transform: rotate(-45deg);
-  transform-origin: bottom right;
+/* Pulsing animation when spawning */
+.heart.spawning {
+  animation: heartPulse 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.heart-shape::after {
-  right: 50%;
-  transform: rotate(45deg);
-  transform-origin: bottom left;
-}
-
-/* Spawn animation */
-.heart.spawning .heart-shape {
-  animation: heartSpawn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
-@keyframes heartSpawn {
+@keyframes heartPulse {
   0% {
-    transform: scale(0) rotate(0deg);
+    transform: rotate(45deg) scale(0);
     opacity: 0;
   }
   50% {
-    transform: scale(1.3) rotate(10deg);
+    transform: rotate(45deg) scale(1.3);
     opacity: 1;
   }
   100% {
-    transform: scale(1) rotate(0deg);
+    transform: rotate(45deg) scale(1);
     opacity: 1;
   }
 }
 
-/* Release message */
-.heart-full {
+/* Earthquake shake effect - INTENSE */
+.heart-storm-container.shake {
+  animation: earthquakeIntense 0.08s infinite;
+}
+
+@keyframes earthquakeIntense {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg);
+  }
+  10% {
+    transform: translate(-8px, 8px) rotate(-0.5deg);
+  }
+  20% {
+    transform: translate(8px, -8px) rotate(0.5deg);
+  }
+  30% {
+    transform: translate(-10px, -8px) rotate(-0.5deg);
+  }
+  40% {
+    transform: translate(10px, 8px) rotate(0.5deg);
+  }
+  50% {
+    transform: translate(-8px, 10px) rotate(-0.5deg);
+  }
+  60% {
+    transform: translate(8px, -10px) rotate(0.5deg);
+  }
+  70% {
+    transform: translate(-10px, -8px) rotate(-0.5deg);
+  }
+  80% {
+    transform: translate(10px, 8px) rotate(0.5deg);
+  }
+  90% {
+    transform: translate(-8px, -10px) rotate(-0.5deg);
+  }
+  100% {
+    transform: translate(8px, 10px) rotate(0.5deg);
+  }
+}
+
+/* Progress bar */
+.heart-progress {
   position: absolute;
-  top: 50%;
+  bottom: 40px;
   left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: clamp(24px, 6vw, 36px);
+  transform: translateX(-50%);
+  width: 300px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 100;
+  box-shadow: 0 0 20px rgba(255, 77, 109, 0.3);
+}
+
+.heart-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #ff4d6d, #ff99ac, #ffffff);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+  box-shadow: 0 0 15px rgba(255, 77, 109, 0.8);
+}
+
+/* Heart counter */
+.heart-counter {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  font-size: 24px;
+  color: white;
+  font-weight: 600;
+  letter-spacing: 2px;
+  z-index: 100;
+  text-shadow: 0 0 15px rgba(255, 77, 109, 0.8);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 15px 25px;
+  border-radius: 15px;
+  backdrop-filter: blur(10px);
+}
+
+/* Full screen message */
+.heart-full-message {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 36px;
   font-weight: 700;
-  color: #fff;
+  color: #ff4d6d;
   z-index: 100;
   text-shadow: 0 0 25px rgba(255, 77, 109, 1);
-  animation: pulseGlow 0.8s ease-in-out infinite;
+  animation: pulseGlow 1s ease-in-out infinite;
   letter-spacing: 4px;
-  pointer-events: none;
 }
 
 @keyframes pulseGlow {
   0%, 100% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateX(-50%) scale(1);
   }
   50% {
-    opacity: 0.8;
-    transform: translate(-50%, -50%) scale(1.05);
+    opacity: 0.7;
+    transform: translateX(-50%) scale(1.1);
   }
+}
+
+/* Exploding hearts fade out */
+.heart.exploding {
+  opacity: 1;
+  transition: opacity 3s ease-out;
+}
+
+.heart.fading {
+  opacity: 0;
 }
 
 /* Mobile optimizations */
 @media (max-width: 768px) {
+  .heart-instruction-title {
+    font-size: 32px;
+  }
+  
   .heart-instruction {
     font-size: 20px;
-    letter-spacing: 2px;
   }
   
-  .heart-title {
-    font-size: 28px;
+  .heart-instruction-subtitle {
+    font-size: 14px;
   }
   
-  .heart-full {
-    font-size: 24px;
-    letter-spacing: 3px;
-  }
-}
-
-@media (max-width: 480px) {
-  .heart-instruction {
+  .heart-counter {
+    top: 20px;
+    right: 20px;
     font-size: 18px;
+    padding: 10px 20px;
   }
   
-  .heart-title {
-    font-size: 24px;
-  }
-  
-  .heart-full {
-    font-size: 20px;
-  }
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-  .heart.spawning .heart-shape {
-    animation: none;
-  }
-  
-  .heart-full {
-    animation: none;
+  .heart-full-message {
+    font-size: 28px;
   }
 }

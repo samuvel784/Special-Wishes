@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import "./heartstorm.css";
 import { useNavigate } from "react-router-dom";
 import { useParams } from "react-router-dom";
@@ -19,6 +19,7 @@ type Heart = {
 };
 
 const HEART_COLORS = [
+  // Classic romantic reds & pinks
   "#ff4d6d",
   "#ff99ac",
   "#ff6b8a",
@@ -26,52 +27,40 @@ const HEART_COLORS = [
   "#ffccd5",
   "#ff1744",
   "#e91e63",
-  "#b30059",
-  "#800020",
-  "#a4133c",
-  "#c2185b",
+
+  // Luxury tones
+  "#b30059",   // deep rose
+  "#800020",   // burgundy
+  "#a4133c",   // wine red
+  "#c2185b",   // rich magenta
+
+  // Soft dreamy tones
   "#ff85a2",
   "#ffb3c6",
   "#ffc2d1",
   "#f8c8dc",
-  "#ff0080",
-  "#ff1493",
-  "#ff0054",
+
+  // Vibrant attraction colors
+  "#ff0080",   // neon pink
+  "#ff1493",   // deep pink
+  "#ff0054",   // electric rose
   "#ff3366",
+
+  // White glow
   "#ffffff",
 ];
 
-const getDeviceConfig = () => {
-  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
-  const isLowEnd = navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4;
-  
-  if (isMobile || isLowEnd) {
-    return {
-      MAX_HEARTS: 60,
-      SPAWN_RATE: 15,
-      MIN_HEART_SIZE: 18,
-      MAX_HEART_SIZE: 26,
-      EXPLOSION_POWER_MIN: 10,
-      EXPLOSION_POWER_MAX: 18,
-      GRAVITY: 0.4,
-      WIND_FORCE: 0.25,
-      FADE_OUT_TIME: 4000,
-      CLEANUP_DELAY: 5000,
-    };
-  }
-  
-  return {
-    MAX_HEARTS: 120,
-    SPAWN_RATE: 8,
-    MIN_HEART_SIZE: 20,
-    MAX_HEART_SIZE: 32,
-    EXPLOSION_POWER_MIN: 12,
-    EXPLOSION_POWER_MAX: 22,
-    GRAVITY: 0.5,
-    WIND_FORCE: 0.3,
-    FADE_OUT_TIME: 5000,
-    CLEANUP_DELAY: 6000,
-  };
+const CONFIG = {
+  MAX_HEARTS: 100,
+  SPAWN_RATE: 20,
+  MIN_HEART_SIZE: 20,
+  MAX_HEART_SIZE: 28,
+  EXPLOSION_POWER_MIN: 12,
+  EXPLOSION_POWER_MAX: 20,
+  GRAVITY: 0.5,
+  WIND_FORCE: 0.3,
+  FADE_OUT_TIME: 50000,     // increase if you want longer fade
+  CLEANUP_DELAY: 6000,     // increase for longer explosion
 };
 
 export default function HeartStormWrapper() {
@@ -81,30 +70,13 @@ export default function HeartStormWrapper() {
   const [isExploding, setIsExploding] = useState(false);
   const [showInstructions, setShowInstructions] = useState(true);
   const { shortCode } = useParams();
+
+
   const navigate = useNavigate();
-  
   const containerRef = useRef<HTMLDivElement>(null);
   const idRef = useRef(0);
   const animationFrameRef = useRef<number | null>(null);
   const explosionStartTimeRef = useRef<number>(0);
-  const heartsRef = useRef<Heart[]>([]);
-  const configRef = useRef(getDeviceConfig());
-  
-  const config = useMemo(() => getDeviceConfig(), []);
-
-  // Sync heartsRef with state for animation
-  useEffect(() => {
-    heartsRef.current = hearts;
-  }, [hearts]);
-
-  // Update config on resize
-  useEffect(() => {
-    const handleResize = () => {
-      configRef.current = getDeviceConfig();
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   // ==============================
   // SPAWN HEARTS
@@ -116,10 +88,8 @@ export default function HeartStormWrapper() {
       const rect = containerRef.current?.getBoundingClientRect();
       if (!rect) return;
 
-      const cfg = configRef.current;
-      
       setHearts((prev) => {
-        if (prev.length >= cfg.MAX_HEARTS) {
+        if (prev.length >= CONFIG.MAX_HEARTS) {
           setIsFull(true);
           return prev;
         }
@@ -131,19 +101,23 @@ export default function HeartStormWrapper() {
           vx: 0,
           vy: 0,
           rotation: Math.random() * 360,
-          rotationSpeed: (Math.random() - 0.5) * 8,
-          color: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)],
-          size: cfg.MIN_HEART_SIZE + Math.random() * (cfg.MAX_HEART_SIZE - cfg.MIN_HEART_SIZE),
+          rotationSpeed: (Math.random() - 0.5) * 10,
+          color:
+            HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)],
+          size:
+            CONFIG.MIN_HEART_SIZE +
+            Math.random() *
+              (CONFIG.MAX_HEART_SIZE - CONFIG.MIN_HEART_SIZE),
           opacity: 1,
           spawning: true,
         };
 
         return [...prev, newHeart];
       });
-    }, config.SPAWN_RATE);
+    }, CONFIG.SPAWN_RATE);
 
     return () => clearInterval(interval);
-  }, [isHolding, isFull, isExploding, config.SPAWN_RATE]);
+  }, [isHolding, isFull, isExploding]);
 
   // Remove spawn animation flag
   useEffect(() => {
@@ -151,7 +125,8 @@ export default function HeartStormWrapper() {
       setHearts((prev) =>
         prev.map((h) => ({ ...h, spawning: false }))
       );
-    }, 250);
+    }, 300);
+
     return () => clearTimeout(timeout);
   }, [hearts.length]);
 
@@ -165,14 +140,19 @@ export default function HeartStormWrapper() {
 
     const animate = () => {
       const elapsed = Date.now() - explosionStartTimeRef.current;
-      const cfg = configRef.current;
 
       setHearts((prev) =>
         prev
           .map((h) => {
+            // First frame explosion velocity
             if (h.vx === 0 && h.vy === 0) {
-              const angle = (-30 - Math.random() * 120) * (Math.PI / 180);
-              const power = cfg.EXPLOSION_POWER_MIN + Math.random() * (cfg.EXPLOSION_POWER_MAX - cfg.EXPLOSION_POWER_MIN);
+              const angle =
+                (-30 - Math.random() * 120) * (Math.PI / 180);
+              const power =
+                CONFIG.EXPLOSION_POWER_MIN +
+                Math.random() *
+                  (CONFIG.EXPLOSION_POWER_MAX -
+                    CONFIG.EXPLOSION_POWER_MIN);
 
               return {
                 ...h,
@@ -181,9 +161,13 @@ export default function HeartStormWrapper() {
               };
             }
 
-            const newVx = h.vx - cfg.WIND_FORCE;
-            const newVy = h.vy + cfg.GRAVITY;
-            const fadeProgress = Math.min(elapsed / cfg.FADE_OUT_TIME, 1);
+            const newVx = h.vx - CONFIG.WIND_FORCE;
+            const newVy = h.vy + CONFIG.GRAVITY;
+
+            const fadeProgress = Math.min(
+              elapsed / CONFIG.FADE_OUT_TIME,
+              1
+            );
 
             return {
               ...h,
@@ -195,7 +179,7 @@ export default function HeartStormWrapper() {
               opacity: 1 - fadeProgress,
             };
           })
-          .filter((h) => h.opacity > 0.01)
+          .filter((h) => h.opacity > 0)
       );
 
       animationFrameRef.current = requestAnimationFrame(animate);
@@ -203,12 +187,13 @@ export default function HeartStormWrapper() {
 
     animationFrameRef.current = requestAnimationFrame(animate);
 
+    // 🔴 AFTER EXPLOSION → GO TO THANK YOU PAGE
     const cleanup = setTimeout(() => {
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
       navigate(`/thankyou/${shortCode}`);
-    }, config.CLEANUP_DELAY);
+    }, CONFIG.CLEANUP_DELAY);
 
     return () => {
       if (animationFrameRef.current) {
@@ -216,7 +201,7 @@ export default function HeartStormWrapper() {
       }
       clearTimeout(cleanup);
     };
-  }, [isExploding, navigate, config.CLEANUP_DELAY, shortCode]);
+  }, [isExploding, navigate]);
 
   // ==============================
   // HANDLERS
@@ -235,11 +220,6 @@ export default function HeartStormWrapper() {
     }
   }, [isFull, isExploding]);
 
-  // Prevent default touch behaviors
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    e.preventDefault();
-  }, []);
-
   return (
     <div
       ref={containerRef}
@@ -250,12 +230,13 @@ export default function HeartStormWrapper() {
       onTouchStart={handlePress}
       onTouchEnd={handleRelease}
       onTouchCancel={handleRelease}
-      onTouchMove={handleTouchMove}
     >
       {showInstructions && !isExploding && (
         <div className="heart-instruction">
           <div className="heart-title">
             TOUCH AND HOLD
+          </div>
+          <div className="heart-sub">
           </div>
         </div>
       )}
@@ -271,27 +252,15 @@ export default function HeartStormWrapper() {
           key={heart.id}
           className={`heart ${heart.spawning ? "spawning" : ""}`}
           style={{
-            left: `${heart.x}px`,
-            top: `${heart.y}px`,
-            width: `${heart.size}px`,
-            height: `${heart.size}px`,
+            left: heart.x,
+            top: heart.y,
+            width: heart.size,
+            height: heart.size,
+            backgroundColor: heart.color,
+            transform: `rotate(${heart.rotation}deg)`,
             opacity: heart.opacity,
           }}
-        >
-          <div
-            className="heart-inner"
-            style={{
-              transform: `rotate(${heart.rotation}deg)`,
-            }}
-          >
-            <div
-              className="heart-shape"
-              style={{
-                backgroundColor: heart.color,
-              }}
-            />
-          </div>
-        </div>
+        />
       ))}
     </div>
   );
