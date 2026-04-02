@@ -3,24 +3,27 @@ import { useNavigate } from "react-router-dom";
 import { 
   Search, Plus, Eye, Pencil, Trash2, Copy, ExternalLink,
   Gift, Calendar, Clock, TrendingUp, ChevronLeft, ChevronRight,
-  MoreVertical, Check, X, Loader2, Home, Sparkles, LogOut, User
+  MoreVertical, Check, X, Loader2, Home, Sparkles, LogOut, User,
+  Share2, QrCode, Copy as CopyIcon, User as ProfileIcon
 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { 
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, 
-  DropdownMenuTrigger 
+  DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { 
   Dialog, DialogContent, DialogDescription, 
   DialogFooter, DialogHeader, DialogTitle 
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabaseClient";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { occasions } from "@/types/greeting";
 import { cn } from "@/lib/utils";
+import ShareModal from "@/components/ShareModal";
 
 type FilterType = "all" | "active" | "expired";
 type SortType = "newest" | "oldest";
@@ -137,9 +140,12 @@ function WishCard({
   isExpired,
   handleCopyLink,
   handlePreview,
-  handleEdit,
   handleDeleteClick,
-  copiedId
+  handleShareClick,
+  copiedId,
+  selectedIds,
+  bulkMode,
+  onSelectOne
 }: { 
   greeting: Greeting;
   index: number;
@@ -148,12 +154,16 @@ function WishCard({
   isExpired: (d: string | null) => boolean;
   handleCopyLink: (g: Greeting) => void;
   handlePreview: (g: Greeting) => void;
-  handleEdit: (g: Greeting) => void;
   handleDeleteClick: (g: Greeting) => void;
+  handleShareClick: (g: Greeting) => void;
   copiedId: string | null;
+  selectedIds: Set<string>;
+  bulkMode: boolean;
+  onSelectOne: (id: string) => void;
 }) {
   const status = getStatus(greeting);
   const isActive = status === "active";
+  const isSelected = selectedIds.has(greeting.id);
 
   return (
     <div 
@@ -161,6 +171,15 @@ function WishCard({
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+        {/* Bulk Select Checkbox */}
+        {bulkMode && (
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={() => onSelectOne(greeting.id)}
+            className="w-5 h-5"
+          />
+        )}
+
         {/* Icon & Info */}
         <div className="flex items-start gap-4 flex-1 min-w-0">
           <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-coral/20 flex items-center justify-center text-2xl shrink-0">
@@ -209,6 +228,14 @@ function WishCard({
             <Button
               variant="ghost"
               size="icon"
+              onClick={() => handleShareClick(greeting)}
+              title="Share (QR Code)"
+            >
+              <Share2 className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={() => handleCopyLink(greeting)}
               title="Copy Link"
             >
@@ -225,14 +252,6 @@ function WishCard({
               title="Preview"
             >
               <ExternalLink className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handleEdit(greeting)}
-              title="Edit"
-            >
-              <Pencil className="w-4 h-4" />
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -272,6 +291,18 @@ const Dashboard = () => {
   const [greetingToDelete, setGreetingToDelete] = useState<Greeting | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  
+  // Share modal state
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareData, setShareData] = useState<{ url: string; title: string; recipient: string }>({
+    url: '',
+    title: '',
+    recipient: ''
+  });
+  
+  // Bulk selection state
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkMode, setBulkMode] = useState(false);
 
   // Authenticate user
   useEffect(() => {
@@ -289,70 +320,69 @@ const Dashboard = () => {
 
     setLoading(true);
     try {
-      // First get total count
-      let query = supabase
-        .from("greetings")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id);
-
-      if (filter === "active") {
-        query = query.eq("is_active", true).or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
-      } else if (filter === "expired") {
-        query = query.eq("is_active", false).or("expires_at.lt." + new Date().toISOString());
-      }
-
-      if (searchQuery) {
-        query = query.or(`title.ilike.%${searchQuery}%,recipient_name.ilike.%${searchQuery}%`);
-      }
-
-      const { count } = await query;
-      setTotalCount(count || 0);
-
-      // Then get paginated data
-      let dataQuery = supabase
+      const now = new Date().toISOString();
+      
+      // First get all greetings to filter client-side
+      let allQuery = supabase
         .from("greetings")
         .select("*")
-        .eq("user_id", user.id)
-        .range((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE - 1);
-
-      if (filter === "active") {
-        dataQuery = dataQuery.eq("is_active", true).or("expires_at.is.null,expires_at.gt." + new Date().toISOString());
-      } else if (filter === "expired") {
-        dataQuery = dataQuery.eq("is_active", false).or("expires_at.lt." + new Date().toISOString());
-      }
-
-      if (searchQuery) {
-        dataQuery = dataQuery.or(`title.ilike.%${searchQuery}%,recipient_name.ilike.%${searchQuery}%`);
-      }
-
-      dataQuery = sort === "newest" 
-        ? dataQuery.order("created_at", { ascending: false })
-        : dataQuery.order("created_at", { ascending: true });
-
-      const { data, error } = await dataQuery;
-
-      if (error) throw error;
-
-      // Calculate stats
-      const { data: allGreetings } = await supabase
-        .from("greetings")
-        .select("views_count, is_active, expires_at")
         .eq("user_id", user.id);
 
-      if (allGreetings) {
+      if (searchQuery) {
+        allQuery = allQuery.or(`title.ilike.%${searchQuery}%,recipient_name.ilike.%${searchQuery}%`);
+      }
+
+      const { data: allData, error: allError } = await allQuery;
+      
+      if (allError) throw allError;
+
+      // Filter client-side
+      let filteredData = allData || [];
+      
+      if (filter === "active") {
+        filteredData = filteredData.filter(g => {
+          const isActive = g.is_active === true;
+          const notExpired = !g.expires_at || new Date(g.expires_at) > new Date(now);
+          return isActive && notExpired;
+        });
+      } else if (filter === "expired") {
+        filteredData = filteredData.filter(g => {
+          const isInactive = g.is_active === false;
+          const isExpired = g.expires_at && new Date(g.expires_at) <= new Date(now);
+          return isInactive || isExpired;
+        });
+      }
+
+      // Set total count
+      setTotalCount(filteredData.length);
+
+      // Sort and paginate
+      const sortedData = [...filteredData].sort((a, b) => {
+        const dateA = new Date(a.created_at).getTime();
+        const dateB = new Date(b.created_at).getTime();
+        return sort === "newest" ? dateB - dateA : dateA - dateB;
+      });
+
+      const paginatedData = sortedData.slice(
+        (currentPage - 1) * ITEMS_PER_PAGE,
+        currentPage * ITEMS_PER_PAGE
+      );
+
+      // Calculate stats from allData
+      if (allData) {
         const now = new Date();
-        const activeCount = allGreetings.filter(g => g.is_active && (!g.expires_at || new Date(g.expires_at) > now)).length;
-        const expiredCount = allGreetings.length - activeCount;
-        const totalViews = allGreetings.reduce((sum, g) => sum + (g.views_count || 0), 0);
+        const activeCount = allData.filter(g => g.is_active && (!g.expires_at || new Date(g.expires_at) > now)).length;
+        const expiredCount = allData.length - activeCount;
+        const totalViews = allData.reduce((sum, g) => sum + (g.views_count || 0), 0);
         setStats({
-          total: allGreetings.length,
+          total: allData.length,
           active: activeCount,
           expired: expiredCount,
           views: totalViews
         });
       }
 
-      setGreetings(data || []);
+      setGreetings(paginatedData || []);
     } catch (error) {
       console.error("Error fetching greetings:", error);
       toast.error("Failed to load greetings");
@@ -411,13 +441,57 @@ const Dashboard = () => {
     window.open(link, "_blank");
   };
 
-  const handleEdit = (greeting: Greeting) => {
-    navigate(`/dashboard/edit/${greeting.id}`);
-  };
-
   const handleDeleteClick = (greeting: Greeting) => {
     setGreetingToDelete(greeting);
     setDeleteDialogOpen(true);
+  };
+
+  const handleShareClick = (greeting: Greeting) => {
+    const link = greeting.share_link || getShareLink(greeting.short_code);
+    setShareData({
+      url: link,
+      title: greeting.title,
+      recipient: greeting.recipient_name
+    });
+    setShareModalOpen(true);
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === greetings.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(greetings.map(g => g.id)));
+    }
+  };
+
+  const handleSelectOne = (id: string) => {
+    const newSet = new Set(selectedIds);
+    if (newSet.has(id)) {
+      newSet.delete(id);
+    } else {
+      newSet.add(id);
+    }
+    setSelectedIds(newSet);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    
+    setDeleting(true);
+    try {
+      for (const id of selectedIds) {
+        await supabase.from("greetings").delete().eq("id", id);
+      }
+      toast.success(`${selectedIds.size} wishes deleted successfully`);
+      setSelectedIds(new Set());
+      setBulkMode(false);
+      fetchGreetings();
+    } catch (error) {
+      console.error("Error deleting greetings:", error);
+      toast.error("Failed to delete wishes");
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const handleDeleteConfirm = async () => {
@@ -479,14 +553,26 @@ const Dashboard = () => {
               <img
                 src={user.user_metadata?.avatar_url || "https://ui-avatars.com/api/?name=User&background=random"}
                 alt="Profile"
-                className="w-10 h-10 rounded-full border-2 border-primary/20"
+                className="w-12 h-12 rounded-full border-2 border-primary/20"
               />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-foreground truncate">{user.user_metadata?.name || "User"}</p>
                 <p className="text-xs text-muted-foreground truncate">{user.email}</p>
               </div>
             </div>
-            <div className="flex gap-2">
+            
+            {/* Profile Button */}
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="w-full justify-start gap-2 mt-2"
+              onClick={() => navigate("/profile")}
+            >
+              <ProfileIcon className="w-4 h-4" />
+              My Profile
+            </Button>
+            
+            <div className="flex gap-2 mt-3">
               <Button 
                 variant="outline" 
                 size="sm" 
@@ -613,8 +699,38 @@ const Dashboard = () => {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Bulk Mode Toggle */}
+            <Button
+              variant={bulkMode ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setBulkMode(!bulkMode);
+                if (bulkMode) setSelectedIds(new Set());
+              }}
+              className="gap-2"
+            >
+              <Check className="w-4 h-4" />
+              {bulkMode ? "Done" : "Select"}
+            </Button>
           </div>
         </div>
+
+        {/* Bulk Select All (when bulk mode is active) */}
+        {bulkMode && greetings.length > 0 && (
+          <div className="bg-primary/10 rounded-xl p-3 mb-4 flex items-center justify-between">
+            <span className="text-sm text-primary font-medium">
+              Select wishes to delete
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSelectAll}
+            >
+              {selectedIds.size === greetings.length ? "Deselect All" : "Select All"}
+            </Button>
+          </div>
+        )}
 
         {/* Wish List */}
         <div className="space-y-3">
@@ -643,9 +759,12 @@ const Dashboard = () => {
                 isExpired={isExpired}
                 handleCopyLink={handleCopyLink}
                 handlePreview={handlePreview}
-                handleEdit={handleEdit}
                 handleDeleteClick={handleDeleteClick}
+                handleShareClick={handleShareClick}
                 copiedId={copiedId}
+                selectedIds={selectedIds}
+                bulkMode={bulkMode}
+                onSelectOne={handleSelectOne}
               />
             ))
           )}
@@ -718,6 +837,43 @@ const Dashboard = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Share Modal with QR Code */}
+      <ShareModal
+        open={shareModalOpen}
+        onOpenChange={setShareModalOpen}
+        shareUrl={shareData.url}
+        title={shareData.title}
+        recipientName={shareData.recipient}
+      />
+
+      {/* Bulk Action Bar */}
+      {bulkMode && selectedIds.size > 0 && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-4 z-50">
+          <span className="text-sm font-medium">{selectedIds.size} selected</span>
+          <div className="flex gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleBulkDelete}
+              disabled={deleting}
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Delete
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setBulkMode(false);
+                setSelectedIds(new Set());
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );

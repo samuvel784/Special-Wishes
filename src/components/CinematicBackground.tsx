@@ -28,56 +28,56 @@ const AnimatedBackground = ({ type = 'romantic' }: AnimatedBackgroundProps) => {
     return () => clearInterval(interval);
   }, []);
 
-  // Generate falling stars (up-right to down-left)
+  // Generate falling stars (reduced for performance)
   const fallingStars = useMemo(() => 
-    [...Array(30)].map((_, i) => ({
+    [...Array(15)].map((_, i) => ({
       id: i,
-      startX: 60 + Math.random() * 40, // Start from right side (60-100%)
-      startY: -10 - Math.random() * 20, // Start above screen
-      endX: -20 - Math.random() * 30,   // End at left side
-      endY: 110 + Math.random() * 20,   // End below screen
-      size: 2 + Math.random() * 4,
+      startX: 60 + Math.random() * 40,
+      startY: -10 - Math.random() * 20,
+      endX: -20 - Math.random() * 30,
+      endY: 110 + Math.random() * 20,
+      size: 2 + Math.random() * 3,
       delay: Math.random() * 10,
-      duration: 3 + Math.random() * 4,
+      duration: 4 + Math.random() * 4,
       brightness: 0.6 + Math.random() * 0.4,
     })), []
   );
 
-  // Generate floating hearts
+  // Generate floating hearts (reduced for performance)
   const floatingHearts = useMemo(() => 
-    [...Array(25)].map((_, i) => ({
+    [...Array(12)].map((_, i) => ({
       id: i,
       x: Math.random() * 100,
       y: Math.random() * 100,
-      size: 8 + Math.random() * 16,
+      size: 10 + Math.random() * 12,
       delay: Math.random() * 5,
-      duration: 8 + Math.random() * 8,
+      duration: 10 + Math.random() * 6,
       color: ['#ff6b9d', '#ff1744', '#ff69b4', '#ff85a2', '#ffffff'][Math.floor(Math.random() * 5)],
-      opacity: 0.3 + Math.random() * 0.4,
-      floatDistance: 30 + Math.random() * 50,
-      rotationSpeed: 3 + Math.random() * 5,
+      opacity: 0.25 + Math.random() * 0.25,
+      floatDistance: 30 + Math.random() * 40,
+      rotationSpeed: 4 + Math.random() * 4,
     })), []
   );
 
-  // Generate twinkling stars (stationary)
+  // Generate twinkling stars (reduced for performance)
   const twinklingStars = useMemo(() => 
-    [...Array(80)].map((_, i) => ({
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: 1 + Math.random() * 3,
-      delay: Math.random() * 4,
-      duration: 2 + Math.random() * 3,
-    })), []
-  );
-
-  // Generate particles (small dots)
-  const particles = useMemo(() => 
     [...Array(40)].map((_, i) => ({
       x: Math.random() * 100,
       y: Math.random() * 100,
       size: 1 + Math.random() * 2,
+      delay: Math.random() * 4,
+      duration: 3 + Math.random() * 2,
+    })), []
+  );
+
+  // Generate particles (reduced for performance)
+  const particles = useMemo(() => 
+    [...Array(20)].map((_, i) => ({
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: 1 + Math.random() * 1.5,
       delay: Math.random() * 5,
-      duration: 5 + Math.random() * 5,
+      duration: 6 + Math.random() * 4,
       color: ['#ffffff', '#ffd700', '#ff69b4', '#87ceeb'][Math.floor(Math.random() * 4)],
     })), []
   );
@@ -239,8 +239,8 @@ const AnimatedBackground = ({ type = 'romantic' }: AnimatedBackgroundProps) => {
           />
         ))}
 
-        {/* Sparkle bursts (random positions) */}
-        {[...Array(15)].map((_, i) => (
+        {/* Sparkle bursts (reduced for performance) */}
+        {[...Array(8)].map((_, i) => (
           <div
             key={`sparkle-${i}`}
             className="absolute animate-sparkle-burst"
@@ -248,19 +248,14 @@ const AnimatedBackground = ({ type = 'romantic' }: AnimatedBackgroundProps) => {
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
               animationDelay: `${Math.random() * 8}s`,
-              animationDuration: '4s',
+              animationDuration: '5s',
             }}
           >
-            <div className="relative w-4 h-4">
-              {/* Cross sparkle */}
-              <div className="absolute w-full h-[1px] top-1/2 left-0 bg-white blur-[1px]" 
-                   style={{ boxShadow: '0 0 8px rgba(255, 255, 255, 0.8)' }} />
-              <div className="absolute h-full w-[1px] left-1/2 top-0 bg-white blur-[1px]" 
-                   style={{ boxShadow: '0 0 8px rgba(255, 255, 255, 0.8)' }} />
-              {/* Diagonal lines */}
-              <div className="absolute w-full h-[1px] top-1/2 left-0 bg-white blur-[1px] rotate-45" 
+            <div className="relative w-3 h-3">
+              {/* Simple cross sparkle */}
+              <div className="absolute w-full h-[1px] top-1/2 left-0 bg-white" 
                    style={{ boxShadow: '0 0 6px rgba(255, 255, 255, 0.6)' }} />
-              <div className="absolute w-full h-[1px] top-1/2 left-0 bg-white blur-[1px] -rotate-45" 
+              <div className="absolute h-full w-[1px] left-1/2 top-0 bg-white" 
                    style={{ boxShadow: '0 0 6px rgba(255, 255, 255, 0.6)' }} />
             </div>
           </div>

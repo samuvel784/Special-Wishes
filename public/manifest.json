@@ -1,0 +1,26 @@
+{
+  "name": "Special Wishes",
+  "short_name": "Special Wishes",
+  "description": "Create and share beautiful digital greeting cards",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#e879f9",
+  "icons": [
+    {
+      "src": "/heart.ico",
+      "sizes": "64x64 32x32 24x24 16x16",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/heart.ico",
+      "sizes": "192x192",
+      "type": "image/x-icon"
+    },
+    {
+      "src": "/heart.ico",
+      "sizes": "512x512",
+      "type": "image/x-icon"
+    }
+  ]
+}

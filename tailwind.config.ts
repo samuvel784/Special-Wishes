@@ -15,6 +15,11 @@ export default {
       fontFamily: {
         display: ["Playfair Display", "serif"],
         body: ["Poppins", "sans-serif"],
+        'dancing-script': ['"Dancing Script"', 'cursive'],
+        'pacifico': ['"Pacifico"', 'cursive'],
+        'great-vibes': ['"Great Vibes"', 'cursive'],
+        'satisfy': ['"Satisfy"', 'cursive'],
+        'caveat': ['"Caveat"', 'cursive'],
       },
       colors: {
         border: "hsl(var(--border))",

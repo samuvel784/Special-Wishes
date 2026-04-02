@@ -32,7 +32,7 @@ const PageLayout = ({ children }: PageLayoutProps) => {
 
           {/* Footer Links */}
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-             
+              
             <Link to="/" className="font-semibold text-primary hover:underline">
               Home
             </Link>

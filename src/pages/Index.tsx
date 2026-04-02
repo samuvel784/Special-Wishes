@@ -5,7 +5,7 @@ import { Heart, Sparkles, Gift, ArrowRight, Coins, LayoutDashboard, Mail } from 
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import CreateGreetingForm from "@/components/CreateGreetingForm";
-import { occasions, Occasion } from "@/types/greeting";
+import { mainOccasions, moreOccasions, Occasion } from "@/types/greeting";
 import type { User } from "@supabase/supabase-js";
 import { RealtimeChannel } from "@supabase/supabase-js";
 
@@ -357,7 +357,7 @@ const Index = () => {
 <section className="relative px-3 sm:px-4 pb-12 sm:pb-16">
   <div className="max-w-6xl mx-auto">
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-6">
-      {occasions.map((occasion, index) => (
+      {mainOccasions.map((occasion, index) => (
         <OccasionCard
           key={occasion.id}
           occasion={occasion}
@@ -372,6 +372,18 @@ const Index = () => {
           }}
         />
       ))}
+      
+      {/* More Button Card */}
+      <button
+        onClick={() => navigate("/more")}
+        className="group relative flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl border-2 border-dashed border-primary/30 bg-white/50 hover:bg-primary/5 hover:border-primary transition-all duration-300 min-h-[160px] sm:min-h-[180px]"
+      >
+        <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-primary to-coral flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
+          <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
+        </div>
+        <span className="text-sm sm:text-base font-semibold text-foreground">More</span>
+        <span className="text-xs text-muted-foreground mt-1">+{moreOccasions.length} occasions</span>
+      </button>
     </div>
   </div>
 </section>
@@ -407,8 +419,8 @@ const Index = () => {
         <div className="max-w-5xl mx-auto">
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
             <a href="/" className="font-semibold text-primary hover:underline">Home</a>
-            <a href="/about" className="font-semibold text-primary hover:underline">About Us</a>
-            <a href="/contact" className="font-semibold text-primary hover:underline">Contact Us</a>
+           <a href="/about" className="font-semibold text-primary hover:underline">About</a>
+           <a href="/contact" className="font-semibold text-primary hover:underline">Contact</a>
             <a href="/terms" className="font-semibold text-primary hover:underline">Terms & Conditions</a>
             <a href="/privacy" className="font-semibold text-primary hover:underline">Privacy Policy</a>
             <a href="/information" className="font-semibold text-primary hover:underline">Information</a>

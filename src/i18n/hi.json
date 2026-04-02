@@ -1,0 +1,51 @@
+{
+  "common": {
+    "home": "होम",
+    "create": "बनाएं",
+    "dashboard": "डैशबोर्ड",
+    "login": "लॉगिन",
+    "logout": "लॉगआउट",
+    "save": "सहेजें",
+    "cancel": "रद्द करें",
+    "delete": "हटाएं",
+    "edit": "संपादित करें",
+    "share": "शेयर करें",
+    "download": "डाउनलोड",
+    "copy": "कॉपी",
+    "search": "खोजें",
+    "loading": "लोड हो रहा है...",
+    "error": "त्रुटि",
+    "success": "सफलता"
+  },
+  "greeting": {
+    "title": "स्पेशल विशेज़",
+    "subtitle": "सुंदर डिजिटल ग्रीटिंग कार्ड बनाएं",
+    "recipientName": "प्राप्तकर्ता का नाम",
+    "senderName": "आपका नाम",
+    "message": "संदेश",
+    "selectOccasion": "अवसर चुनें",
+    "addImages": "छवियां जोड़ें",
+    "addMusic": "संगीत जोड़ें",
+    "setPassword": "पासवर्ड सेट करें",
+    "createGreeting": "ग्रीटिंग बनाएं",
+    "preview": "पूर्वावलोकन",
+    "shareLink": "शेयर लिंक"
+  },
+  "dashboard": {
+    "myWishes": "मेरी विशेज़",
+    "totalWishes": "कुल विशेज़",
+    "active": "सक्रिय",
+    "expired": "समाप्त",
+    "totalViews": "कुल व्यूज",
+    "searchWishes": "विशेज़ खोजें...",
+    "noWishes": "अभी तक कोई विशेज़ नहीं",
+    "createFirst": "अपनी पहली स्पेशल विशेज़ बनाएं!"
+  },
+  "occasions": {
+    "birthday": "जन्मदिन",
+    "valentinesDay": "वैलेंटाइन डे",
+    "anniversary": "सालगिरह",
+    "christmas": "क्रिसमस",
+    "newYear": "नया साल"
+  }
+}

@@ -1,5 +1,5 @@
 // src/components/RomanticLetterCard.tsx
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
@@ -14,6 +14,117 @@ interface RomanticLetterCardProps {
   onComplete: () => void;
 }
 
+const OrnamentCorner = ({ position }: { position: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' }) => {
+  const rotate = {
+    'top-left': 0,
+    'top-right': 90,
+    'bottom-left': -90,
+    'bottom-right': 180,
+  }[position];
+
+  return (
+    <div className={cn(
+      "absolute w-20 h-20 sm:w-28 sm:h-28 md:w-36 md:h-36 opacity-70",
+      position === 'top-left' && "top-3 sm:top-4 left-3 sm:left-4",
+      position === 'top-right' && "top-3 sm:top-4 right-3 sm:right-4",
+      position === 'bottom-left' && "bottom-3 sm:bottom-4 left-3 sm:left-4",
+      position === 'bottom-right' && "bottom-3 sm:bottom-4 right-3 sm:right-4",
+    )}>
+      <svg viewBox="0 0 100 100" className="w-full h-full" style={{ transform: `rotate(${rotate}deg)` }}>
+        {/* Main bold curves */}
+        <path d="M50,50 Q20,20 5,5 Q15,15 50,50" fill="none" stroke="#D4AF37" strokeWidth="3" opacity="0.9"/>
+        <path d="M50,50 Q30,15 10,5 Q25,20 50,50" fill="none" stroke="#D4AF37" strokeWidth="2.5" opacity="0.7"/>
+        <path d="M50,50 Q25,25 5,10 Q20,25 50,50" fill="none" stroke="#D4AF37" strokeWidth="2" opacity="0.6"/>
+        <path d="M50,50 Q35,30 15,15 Q30,30 50,50" fill="none" stroke="#D4AF37" strokeWidth="1.5" opacity="0.5"/>
+        {/* Center jewel with highlight */}
+        <circle cx="50" cy="50" r="6" fill="#D4AF37" opacity="1"/>
+        <circle cx="50" cy="50" r="3.5" fill="#FFF8DC" opacity="0.6"/>
+        <circle cx="48" cy="48" r="1.5" fill="#FFF" opacity="0.4"/>
+        {/* Radiating lines - bolder */}
+        <path d="M50,50 L50,8" stroke="#D4AF37" strokeWidth="2.5" opacity="0.6"/>
+        <path d="M50,50 L8,50" stroke="#D4AF37" strokeWidth="2.5" opacity="0.6"/>
+        <path d="M50,50 L22,22" stroke="#D4AF37" strokeWidth="2" opacity="0.5"/>
+        {/* Decorative dots - larger and more prominent */}
+        <circle cx="50" cy="6" r="3" fill="#D4AF37" opacity="0.8"/>
+        <circle cx="6" cy="50" r="3" fill="#D4AF37" opacity="0.8"/>
+        <circle cx="18" cy="18" r="2.5" fill="#D4AF37" opacity="0.6"/>
+        <circle cx="35" cy="10" r="2" fill="#D4AF37" opacity="0.5"/>
+        <circle cx="10" cy="35" r="2" fill="#D4AF37" opacity="0.5"/>
+        {/* Extra accent curves */}
+        <path d="M50,50 Q45,32 28,18" fill="none" stroke="#D4AF37" strokeWidth="1.5" opacity="0.4"/>
+        <path d="M50,50 Q32,45 18,28" fill="none" stroke="#D4AF37" strokeWidth="1.5" opacity="0.4"/>
+      </svg>
+    </div>
+  );
+};
+
+const OrnamentSideLeft = () => (
+  <div className="absolute left-6 sm:left-8 md:left-10 top-1/4 bottom-1/4 flex flex-col items-center gap-4 sm:gap-5">
+    <div className="w-0.5 h-10 sm:h-14 bg-gradient-to-b from-transparent via-amber-400/60 to-amber-400/40" />
+    <div className="w-2.5 h-2.5 rotate-45 border-2 border-amber-400/50" />
+    <div className="w-0.5 flex-1 bg-gradient-to-b from-amber-400/40 via-amber-400/60 to-transparent" />
+  </div>
+);
+
+const OrnamentSideRight = () => (
+  <div className="absolute right-6 sm:right-8 md:right-10 top-1/4 bottom-1/4 flex flex-col items-center gap-4 sm:gap-5">
+    <div className="w-0.5 h-10 sm:h-14 bg-gradient-to-b from-transparent via-amber-400/60 to-amber-400/40" />
+    <div className="w-2.5 h-2.5 rotate-45 border-2 border-amber-400/50" />
+    <div className="w-0.5 flex-1 bg-gradient-to-b from-amber-400/40 via-amber-400/60 to-transparent" />
+  </div>
+);
+
+const TopFlourish = () => (
+  <div className="flex justify-center items-center gap-3 sm:gap-4 md:gap-5 mb-10 sm:mb-12 md:mb-14">
+    <div className="w-20 sm:w-28 md:w-36 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-amber-400/40" />
+    <svg viewBox="0 0 180 50" className="w-24 sm:w-32 md:w-40 h-auto text-amber-400/80">
+      {/* Central ornate element with diamond */}
+      <rect x="86" y="21" width="8" height="8" transform="rotate(45 90 25)" fill="currentColor" />
+      <circle cx="90" cy="25" r="3" fill="#FFF8DC" opacity="0.5"/>
+      {/* Left flowing curves */}
+      <path d="M90,25 Q115,10 150,15 Q135,25 150,35 Q115,40 90,25" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M90,25 Q110,15 140,18 Q128,25 140,32 Q110,35 90,25" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.7"/>
+      <path d="M90,25 Q75,8 35,12 Q55,20 35,28 Q75,32 90,25" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M90,25 Q78,12 50,16 Q62,23 50,30 Q78,34 90,25" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.7"/>
+      {/* Small diamonds */}
+      <rect x="55" y="22" width="4" height="4" transform="rotate(45 57 24)" fill="currentColor" opacity="0.6"/>
+      <rect x="121" y="22" width="4" height="4" transform="rotate(45 123 24)" fill="currentColor" opacity="0.6"/>
+      {/* Accent dots */}
+      <circle cx="30" cy="18" r="2" fill="currentColor" opacity="0.5"/>
+      <circle cx="150" cy="18" r="2" fill="currentColor" opacity="0.5"/>
+      <circle cx="38" cy="32" r="1.5" fill="currentColor" opacity="0.4"/>
+      <circle cx="142" cy="32" r="1.5" fill="currentColor" opacity="0.4"/>
+    </svg>
+    <div className="w-20 sm:w-28 md:w-36 h-px bg-gradient-to-l from-transparent via-amber-400/70 to-amber-400/40" />
+  </div>
+);
+
+const BottomFlourish = () => (
+  <div className="mt-10 sm:mt-12 md:mt-14 flex justify-center">
+    <svg viewBox="0 0 280 60" className="w-48 sm:w-60 md:w-72 h-auto text-amber-400/70">
+      {/* Central diamond cluster */}
+      <rect x="136" y="26" width="10" height="10" transform="rotate(45 141 31)" fill="currentColor" opacity="0.7"/>
+      <circle cx="141" cy="31" r="3" fill="#FFF8DC" opacity="0.5"/>
+      <circle cx="138" cy="28" r="1.5" fill="#FFF" opacity="0.3"/>
+      {/* Left flowing curves - more elaborate */}
+      <path d="M141,31 Q180,12 230,20 Q210,31 230,42 Q180,50 141,31" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M141,31 Q175,18 220,24 Q202,31 220,38 Q175,44 141,31" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.7"/>
+      <path d="M141,31 Q100,12 50,20 Q70,31 50,42 Q100,50 141,31" fill="none" stroke="currentColor" strokeWidth="2" />
+      <path d="M141,31 Q105,18 60,24 Q78,31 60,38 Q105,44 141,31" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.7"/>
+      {/* Accent dots along curves */}
+      <circle cx="105" cy="20" r="2" fill="currentColor" opacity="0.6"/>
+      <circle cx="175" cy="20" r="2" fill="currentColor" opacity="0.6"/>
+      <circle cx="80" cy="38" r="1.5" fill="currentColor" opacity="0.5"/>
+      <circle cx="200" cy="38" r="1.5" fill="currentColor" opacity="0.5"/>
+      {/* Small diamonds */}
+      <rect x="115" y="28" width="4" height="4" transform="rotate(45 117 30)" fill="currentColor" opacity="0.5"/>
+      <rect x="161" y="28" width="4" height="4" transform="rotate(45 163 30)" fill="currentColor" opacity="0.5"/>
+      {/* Bottom accent curves */}
+      <path d="M115,42 Q141,52 167,42" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4"/>
+    </svg>
+  </div>
+);
+
 const RomanticLetterCard = ({
   title,
   recipientName,
@@ -24,18 +135,59 @@ const RomanticLetterCard = ({
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [slideDirection, setSlideDirection] = useState<'down' | 'up' | null>(null);
-  const [hasAnimatedIn, setHasAnimatedIn] = useState<Set<number>>(new Set([0])); // first card already animated
+  const [hasAnimatedIn, setHasAnimatedIn] = useState<Set<number>>(new Set([0]));
+  
+  // Handwritten animation states
+  const [displayedText, setDisplayedText] = useState('');
+  const [isAnimating, setIsAnimating] = useState(true);
+  const animationRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Animation settings: ~20 characters per second (slower, more romantic)
+  const CHARS_PER_SECOND = 20;
+  const CHAR_DELAY = 1000 / CHARS_PER_SECOND;
 
   const totalCards = messages.length;
   const isFirstCard = currentCardIndex === 0;
   const isLastCard = currentCardIndex === totalCards - 1;
 
-  const truncateMessage = (msg: string) => {
-    const words = msg.split(/\s+/);
-    if (words.length > 70) {
-      return words.slice(0, 70).join(' ') + '...';
+  const currentMessage = messages[currentCardIndex] || '';
+
+  // Handwritten animation effect
+  useEffect(() => {
+    // Reset animation when card changes
+    setDisplayedText('');
+    setIsAnimating(true);
+    
+    let charIndex = 0;
+    
+    const animate = () => {
+      if (charIndex < currentMessage.length) {
+        charIndex++;
+        setDisplayedText(currentMessage.slice(0, charIndex));
+        animationRef.current = setTimeout(animate, CHAR_DELAY);
+      } else {
+        setIsAnimating(false);
+      }
+    };
+    
+    // Start animation after a short delay for better UX
+    const startTimeout = setTimeout(animate, 300);
+    
+    return () => {
+      clearTimeout(startTimeout);
+      if (animationRef.current) {
+        clearTimeout(animationRef.current);
+      }
+    };
+  }, [currentCardIndex, currentMessage]);
+
+  // Skip animation and show full text
+  const skipAnimation = () => {
+    if (animationRef.current) {
+      clearTimeout(animationRef.current);
     }
-    return msg;
+    setDisplayedText(currentMessage);
+    setIsAnimating(false);
   };
 
   const handlePrevious = () => {
@@ -72,26 +224,38 @@ const RomanticLetterCard = ({
     <div className="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 lg:p-12 relative overflow-hidden">
       <CinematicBackground />
 
-      <div className="w-full max-w-[90%] sm:max-w-[80%] md:max-w-3xl lg:max-w-4xl mx-auto">
+      <div className="w-full max-w-[92%] sm:max-w-[85%] md:max-w-3xl lg:max-w-4xl mx-auto">
 
-        {/* Title */}
-        <div className="text-center mb-6 sm:mb-8 md:mb-10 lg:mb-12 animate-fade-up w-full">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-display font-bold text-white/90 mb-3 sm:mb-4 md:mb-5 px-4 leading-tight">
-            {title}
-          </h1>
-          <div className="flex items-center justify-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-            <div className="h-px w-8 sm:w-12 md:w-16 bg-gradient-to-r from-transparent to-white/30" />
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl text-white/70 font-display px-2">
-              🍁🍁Dear <span className="text-white/90 font-semibold">{recipientName}✨✨</span>
-            </p>
-            <div className="h-px w-8 sm:w-12 md:w-16 bg-gradient-to-l from-transparent to-white/30" />
+        {/* Title - Always visible with dark backdrop for contrast */}
+        <div className="relative text-center mb-8 sm:mb-10 md:mb-12 w-full">
+          {/* Dark backdrop for title area */}
+          <div className="absolute inset-0 -mx-4 sm:-mx-6 md:-mx-8 bg-gradient-to-b from-black/60 via-black/40 to-transparent rounded-2xl sm:rounded-3xl" />
+          
+          <div className="relative z-10 py-4 sm:py-6">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-display font-bold text-white mb-5 sm:mb-6 md:mb-7 px-4 leading-tight"
+              style={{
+                textShadow: '0 4px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(212, 175, 55, 0.5)',
+              }}>
+              {title}
+            </h1>
+            <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-5">
+              <div className="h-0.5 w-14 sm:w-18 md:w-22 bg-gradient-to-r from-transparent to-white/60" />
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="text-white/80 text-sm sm:text-base">✦</span>
+                <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl text-white font-display">
+                  Dear <span className="font-bold drop-shadow-lg" style={{ fontFamily: "'Dancing Script', cursive" }}>{recipientName}</span>
+                </p>
+                <span className="text-white/80 text-sm sm:text-base">✦</span>
+              </div>
+              <div className="h-0.5 w-14 sm:w-18 md:w-22 bg-gradient-to-l from-transparent to-white/60" />
+            </div>
           </div>
         </div>
 
         {/* Counter */}
-        <div className="mb-4 sm:mb-5 md:mb-6 flex justify-center">
-          <div className="px-4 sm:px-6 md:px-8 py-2 sm:py-2.5 md:py-3 rounded-full bg-white/10 backdrop-blur-md border border-white/20">
-            <span className="text-xs sm:text-sm md:text-base text-white/70 font-medium">
+        <div className="mb-6 sm:mb-8 flex justify-center">
+          <div className="px-6 sm:px-8 md:px-10 py-3 sm:py-3.5 md:py-4 rounded-full bg-white/12 backdrop-blur-md border-2 border-amber-300/30 shadow-lg shadow-amber-400/10">
+            <span className="text-sm sm:text-base md:text-lg text-amber-100/75 font-medium">
               Message {currentCardIndex + 1} of {totalCards}
             </span>
           </div>
@@ -99,158 +263,150 @@ const RomanticLetterCard = ({
 
         {/* Letter Card */}
         <div className={cn(
-          "relative w-full transition-all duration-500 ease-out mb-6 sm:mb-8 md:mb-10",
+          "relative w-full transition-all duration-500 ease-out mb-8 sm:mb-10 md:mb-12",
           isNewCard && "animate-slide-in-up",
           isTransitioning && slideDirection === 'down' && "opacity-0 translate-y-8 scale-95",
           isTransitioning && slideDirection === 'up' && "opacity-0 -translate-y-8 scale-95",
         )}>
-          <div className="relative rounded-2xl sm:rounded-3xl md:rounded-[2rem] overflow-hidden shadow-2xl"
+          <div className="relative rounded-3xl sm:rounded-[2.5rem] md:rounded-[3rem] overflow-hidden shadow-2xl"
             style={{
-              background: 'linear-gradient(145deg, hsl(0 0% 100% / 0.98) 0%, hsl(340 15% 99% / 0.95) 50%, hsl(280 10% 98% / 0.92) 100%)',
-              boxShadow: '0 25px 80px -20px hsl(280 40% 20% / 0.35), 0 10px 40px -15px hsl(0 0% 0% / 0.2)',
+              background: 'linear-gradient(145deg, hsl(40 35% 99% / 0.99) 0%, hsl(38 30% 97% / 0.97) 50%, hsl(35 25% 95% / 0.95) 100%)',
+              boxShadow: '0 35px 100px -20px hsl(35 45% 35% / 0.35), 0 20px 60px -20px hsl(0 0% 0% / 0.2), inset 0 0 120px rgba(212, 175, 55, 0.06)',
             }}>
 
-            {/* Corner decorations */}
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className={cn(
-                "absolute w-8 sm:w-10 md:w-12 h-8 sm:h-10 md:h-12 opacity-20",
-                i === 0 && "top-3 sm:top-4 md:top-6 left-3 sm:left-4 md:left-6",
-                i === 1 && "top-3 sm:top-4 md:top-6 right-3 sm:right-4 md:right-6 rotate-90",
-                i === 2 && "bottom-3 sm:bottom-4 md:bottom-6 left-3 sm:left-4 md:left-6 -rotate-90",
-                i === 3 && "bottom-3 sm:bottom-4 md:bottom-6 right-3 sm:right-4 md:right-6 rotate-180"
-              )}>
-                <svg viewBox="0 0 100 100" className="w-full h-full text-primary">
-                  <path d="M0,0 L100,0 L100,20 Q50,40 0,20 Z" fill="currentColor" opacity="0.3"/>
-                  <path d="M0,0 L20,0 L20,100 Q40,50 20,0 Z" fill="currentColor" opacity="0.3"/>
-                  <circle cx="15" cy="15" r="3" fill="currentColor"/>
-                </svg>
-              </div>
-            ))}
+            {/* Bold Corner Ornaments */}
+            <OrnamentCorner position="top-left" />
+            <OrnamentCorner position="top-right" />
+            <OrnamentCorner position="bottom-left" />
+            <OrnamentCorner position="bottom-right" />
+
+            {/* Side ornaments */}
+            <OrnamentSideLeft />
+            <OrnamentSideRight />
 
             {/* Paper texture */}
-            <div className="absolute inset-0 opacity-[0.15] pointer-events-none mix-blend-multiply"
+            <div className="absolute inset-0 opacity-[0.05] pointer-events-none mix-blend-multiply"
               style={{
                 backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
                 backgroundSize: '200px',
               }}
             />
 
-            {/* Inner border */}
-            <div className="absolute inset-4 sm:inset-5 md:inset-6 lg:inset-8 border-2 border-primary/8 rounded-xl sm:rounded-2xl md:rounded-3xl pointer-events-none" />
+            {/* Triple border system - bolder */}
+            <div className="absolute inset-4 border-2 border-amber-400/35 rounded-2xl sm:rounded-3xl pointer-events-none" />
+            <div className="absolute inset-5 sm:inset-6 md:inset-7 border border-amber-400/25 rounded-xl sm:rounded-2xl pointer-events-none" />
+            <div className="absolute inset-6 sm:inset-7 md:inset-8 border border-amber-300/18 rounded-lg sm:rounded-xl pointer-events-none" />
 
             {/* Content */}
-            <div className="relative p-6 sm:p-8 md:p-10 lg:p-12 xl:p-16">
+            <div className="relative p-8 sm:p-10 md:p-12 lg:p-14 xl:p-16">
 
-              {/* Top decoration */}
-              <div className="flex justify-center items-center gap-2 sm:gap-3 md:gap-4 mb-6 sm:mb-7 md:mb-8 lg:mb-10">
-                <div className="w-6 sm:w-8 md:w-10 lg:w-12 h-px bg-gradient-to-r from-transparent via-primary/30 to-primary/10" />
-                <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2">
-                  <div className="w-1.5 sm:w-2 md:w-2.5 h-1.5 sm:h-2 md:h-2.5 rounded-full bg-primary/20" />
-                  <div className="w-2 sm:w-2.5 md:w-3 h-2 sm:h-2.5 md:h-3 rounded-full bg-primary/25" />
-                  <div className="w-1.5 sm:w-2 md:w-2.5 h-1.5 sm:h-2 md:h-2.5 rounded-full bg-primary/20" />
-                </div>
-                <div className="w-6 sm:w-8 md:w-10 lg:w-12 h-px bg-gradient-to-l from-transparent via-primary/30 to-primary/10" />
-              </div>
+              <TopFlourish />
 
-              {/* Message */}
-              <div className="min-h-[200px] sm:min-h-[250px] md:min-h-[300px] lg:min-h-[350px] flex items-center justify-center px-4">
+              {/* Message with handwritten animation */}
+              <div 
+                className="min-h-[220px] sm:min-h-[280px] md:min-h-[320px] lg:min-h-[380px] flex flex-col items-center justify-center px-4 sm:px-6 cursor-pointer"
+                onClick={isAnimating ? skipAnimation : undefined}
+              >
                 <p
-                  className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl 
-                  leading-relaxed sm:leading-loose 
-                  text-foreground/90 
-                  font-display 
-                  text-center 
-                  max-w-[700px] 
-                  mx-auto 
-                  px-6 
-                  break-words 
-                  whitespace-pre-wrap"
+                  className={cn(
+                    "text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl",
+                    "leading-relaxed sm:leading-loose",
+                    "text-amber-900/90",
+                    "font-display",
+                    "text-center",
+                    "max-w-[750px]",
+                    "mx-auto",
+                    "px-4 sm:px-6",
+                    "break-words",
+                    "whitespace-pre-wrap",
+                    isAnimating && "animate-handwrite"
+                  )}
                   style={{
                     fontFamily: "'Crimson Text', 'Georgia', serif",
                     fontStyle: "italic",
                     letterSpacing: "0.02em",
-                    lineHeight: "1.9",
+                    lineHeight: "1.85",
                   }}
                 >
-                  {truncateMessage(messages[currentCardIndex])}
+                  {displayedText}
+                  {/* Blinking cursor during animation */}
+                  {isAnimating && (
+                    <span className="inline-block w-0.5 h-6 sm:h-8 bg-amber-900/70 ml-1 animate-pulse" />
+                  )}
                 </p>
+                
+                {/* Tap to skip indicator */}
+                {isAnimating && (
+                  <p className="mt-4 sm:mt-6 text-xs sm:text-sm text-amber-700/60 animate-pulse">
+                    ✨ Tap to see full message ✨
+                  </p>
+                )}
               </div>
 
-              {/* Bottom decoration */}
-              <div className="flex justify-center items-center gap-2 sm:gap-3 md:gap-4 mt-6 sm:mt-7 md:mt-8 lg:mt-10">
-                <div className="w-6 sm:w-8 md:w-10 lg:w-12 h-px bg-gradient-to-r from-transparent via-primary/30 to-primary/10" />
-                <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2">
-                  <div className="w-1.5 sm:w-2 md:w-2.5 h-1.5 sm:h-2 md:h-2.5 rounded-full bg-primary/20" />
-                  <div className="w-2 sm:w-2.5 md:w-3 h-2 sm:h-2.5 md:h-3 rounded-full bg-primary/25" />
-                  <div className="w-1.5 sm:w-2 md:w-2.5 h-1.5 sm:h-2 md:h-2.5 rounded-full bg-primary/20" />
-                </div>
-                <div className="w-6 sm:w-8 md:w-10 lg:w-12 h-px bg-gradient-to-l from-transparent via-primary/30 to-primary/10" />
-              </div>
-
-              {/* Flourish */}
-              <div className="mt-6 sm:mt-7 md:mt-8 flex justify-center">
-                <svg viewBox="0 0 100 20" className="w-16 sm:w-20 md:w-24 lg:w-28 h-auto text-primary/20">
-                  <path d="M0,10 Q25,0 50,10 T100,10" fill="none" stroke="currentColor" strokeWidth="0.5"/>
-                  <circle cx="50" cy="10" r="2" fill="currentColor" />
-                  <circle cx="25" cy="7" r="1" fill="currentColor" opacity="0.6" />
-                  <circle cx="75" cy="7" r="1" fill="currentColor" opacity="0.6" />
-                </svg>
-              </div>
+              <BottomFlourish />
             </div>
           </div>
         </div>
 
-        {/* Signature */}
+        {/* Signature - Stays visible until they click Next */}
         {isLastCard && !isTransitioning && (
-          <div className="text-center animate-fade-up w-full px-4 sm:px-6 md:px-8 mb-6">
-            <p className="text-sm sm:text-base md:text-lg lg:text-xl font-display text-white/60 mb-2 sm:mb-3">
-              Forever by your side💖,
-            </p>
-            <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-display font-bold text-white/95"
-              style={{ fontFamily: "'Dancing Script', cursive" }}>
-              {senderName}
-            </p>
+          <div className="relative text-center w-full px-4 sm:px-6 md:px-8 mb-8 sm:mb-10">
+            {/* Dark backdrop for signature */}
+            <div className="absolute inset-0 -mx-4 sm:-mx-6 md:-mx-8 bg-gradient-to-t from-black/60 via-black/40 to-transparent rounded-2xl sm:rounded-3xl" />
+            
+            <div className="relative z-10 py-4 sm:py-6">
+              <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-display text-white/90 mb-3 sm:mb-4">
+                Forever by your side,
+              </p>
+              <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white"
+                style={{ 
+                  fontFamily: "'Dancing Script', cursive",
+                  textShadow: '0 4px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(212, 175, 55, 0.6)',
+                }}>
+                {senderName}
+              </p>
+            </div>
           </div>
         )}
 
         {/* Navigation */}
-        <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-6 w-full max-w-md mx-auto px-4">
+        <div className="flex items-center justify-center gap-4 sm:gap-6 md:gap-8 w-full max-w-lg mx-auto px-4">
           {!isFirstCard ? (
             <Button onClick={handlePrevious} variant="outline"
               className={cn(
-                "flex-1 sm:flex-none px-4 sm:px-6 md:px-8 py-3 sm:py-4 md:py-5",
-                "text-xs sm:text-sm md:text-base rounded-full",
-                "bg-white/10 hover:bg-white/20 backdrop-blur-md",
-                "border-2 border-white/25 text-white",
-                "transition-all duration-300 hover:scale-105 active:scale-95"
+                "flex-1 sm:flex-none px-6 sm:px-8 md:px-10 py-4 sm:py-5 md:py-6",
+                "text-sm sm:text-base md:text-lg rounded-full",
+                "bg-white/18 hover:bg-white/28 backdrop-blur-md",
+                "border-2 border-amber-300/40 text-amber-100",
+                "transition-all duration-300 hover:scale-105 active:scale-95 shadow-lg"
               )}
               disabled={isTransitioning}
               aria-label="Previous message">
-              <ChevronLeft className="w-3 sm:w-4 md:w-5 h-3 sm:h-4 md:h-5 mr-1 sm:mr-2" />
+              <ChevronLeft className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 mr-2" />
               <span className="hidden sm:inline">Previous</span>
               <span className="sm:hidden">Prev</span>
             </Button>
           ) : (
-            <div className="flex-1 sm:flex-none sm:w-[120px]" />
+            <div className="flex-1 sm:flex-none sm:w-[140px]" />
           )}
 
           <Button onClick={handleNext}
             className={cn(
-              "flex-1 sm:flex-none px-4 sm:px-6 md:px-8 py-3 sm:py-4 md:py-5",
-              "text-xs sm:text-sm md:text-base rounded-full",
-              "bg-gradient-to-r from-primary to-primary/80",
-              "text-white shadow-xl transition-all duration-300",
+              "flex-1 sm:flex-none px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6",
+              "text-sm sm:text-base md:text-lg rounded-full font-semibold",
+              "bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400",
+              "text-amber-900 shadow-xl shadow-amber-400/40 transition-all duration-300",
               "hover:scale-105 active:scale-95 relative overflow-hidden group"
             )}
             disabled={isTransitioning}
             aria-label="Next message">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/45 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
             <span className="relative z-10 flex items-center">
               {isLastCard ? 'Continue' : 'Next'}
               {isLastCard ? (
-                <ChevronRight className="w-3 sm:w-4 md:w-5 h-3 sm:h-4 md:h-5 ml-1 sm:ml-2" />
+                <ChevronRight className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 ml-2" />
               ) : (
-                <ChevronDown className="w-3 sm:w-4 md:w-5 h-3 sm:h-4 md:h-5 ml-1 sm:ml-2" />
+                <ChevronDown className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 ml-2" />
               )}
             </span>
           </Button>
@@ -258,14 +414,14 @@ const RomanticLetterCard = ({
       </div>
 
       {/* Progress dots */}
-      <div className="absolute bottom-4 sm:bottom-6 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-10">
+      <div className="absolute bottom-6 sm:bottom-8 md:bottom-10 left-1/2 -translate-x-1/2 flex gap-2 sm:gap-2.5 z-10">
         {messages.map((_, index) => (
           <div key={index}
             className={cn(
-              "h-1.5 sm:h-2 rounded-full transition-all duration-300",
+              "h-2 sm:h-2.5 rounded-full transition-all duration-300",
               index === currentCardIndex
-                ? "w-6 sm:w-8 md:w-10 bg-white/80"
-                : "w-1.5 sm:w-2 bg-white/30 hover:bg-white/50 cursor-pointer"
+                ? "w-8 sm:w-10 md:w-12 bg-amber-300/95 shadow-lg shadow-amber-400/40"
+                : "w-2 sm:w-2.5 bg-white/45 hover:bg-white/65 cursor-pointer"
             )}
             onClick={() => {
               if (index !== currentCardIndex && !isTransitioning) {

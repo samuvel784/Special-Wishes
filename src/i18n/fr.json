@@ -1,0 +1,51 @@
+{
+  "common": {
+    "home": "Accueil",
+    "create": "Créer",
+    "dashboard": "Tableau de bord",
+    "login": "Connexion",
+    "logout": "Déconnexion",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "share": "Partager",
+    "download": "Télécharger",
+    "copy": "Copier",
+    "search": "Rechercher",
+    "loading": "Chargement...",
+    "error": "Erreur",
+    "success": "Succès"
+  },
+  "greeting": {
+    "title": "Souhaits Spéciaux",
+    "subtitle": "Créez de belles cartes de vœux numériques",
+    "recipientName": "Nom du Destinataire",
+    "senderName": "Votre Nom",
+    "message": "Message",
+    "selectOccasion": "Sélectionner une Occasion",
+    "addImages": "Ajouter des Images",
+    "addMusic": "Ajouter de la Musique",
+    "setPassword": "Définir un Mot de Passe",
+    "createGreeting": "Créer un Souhait",
+    "preview": "Aperçu",
+    "shareLink": "Lien de Partage"
+  },
+  "dashboard": {
+    "myWishes": "Mes Souhaits",
+    "totalWishes": "Total des Souhaits",
+    "active": "Actifs",
+    "expired": "Expirés",
+    "totalViews": "Vues Totales",
+    "searchWishes": "Rechercher des souhaits...",
+    "noWishes": "Pas encore de souhaits",
+    "createFirst": "Créez votre premier souhait spécial!"
+  },
+  "occasions": {
+    "birthday": "Anniversaire",
+    "valentinesDay": "Saint-Valentin",
+    "anniversary": "Anniversaire",
+    "christmas": "Noël",
+    "newYear": "Nouvel An"
+  }
+}

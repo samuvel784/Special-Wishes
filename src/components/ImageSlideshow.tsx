@@ -22,6 +22,10 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   const aspectRatioCache = useRef<Record<number, number>>({});
   // ───────────────────────────────────────────────────────────────────────────
 
+  // Image loading states
+  const [imageLoaded, setImageLoaded] = useState<Record<number, boolean>>({});
+  const [imageError, setImageError] = useState<Record<number, boolean>>({});
+
   const touchStartX = useRef<number>(0);
   const touchEndX = useRef<number>(0);
 
@@ -66,6 +70,14 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     const ratio = naturalWidth / naturalHeight;
     aspectRatioCache.current[displayedIndex] = ratio;
     setImageAspectRatio(ratio);
+    setImageLoaded(prev => ({ ...prev, [displayedIndex]: true }));
+    setImageError(prev => ({ ...prev, [displayedIndex]: false }));
+  };
+
+  // Handle image load error
+  const handleImageError = () => {
+    setImageError(prev => ({ ...prev, [displayedIndex]: true }));
+    setImageLoaded(prev => ({ ...prev, [displayedIndex]: true }));
   };
   // ───────────────────────────────────────────────────────────────────────────
 
@@ -181,14 +193,37 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
         <div className="absolute inset-1.5 sm:inset-2 border border-white/10 rounded-xl sm:rounded-2xl z-10 pointer-events-none" />
 
         {/* ── FIX: image fills the frame exactly via object-cover ─────────── */}
-        <img
-          key={displayedIndex}                   // remount on slide change → fires onLoad reliably
-          src={images[displayedIndex]}
-          alt={`Memory ${displayedIndex + 1}`}
-          onLoad={handleImageLoad}
-          className="w-full h-full object-cover block"
-          loading="lazy"
-        />
+        {!imageLoaded[displayedIndex] && (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
+            <div className="flex flex-col items-center gap-3">
+              <div className="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin" />
+              <span className="text-white/60 text-sm">Loading image...</span>
+            </div>
+          </div>
+        )}
+        
+        {imageError[displayedIndex] ? (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
+            <div className="flex flex-col items-center gap-3 text-center p-4">
+              <div className="text-5xl opacity-50">🖼️</div>
+              <p className="text-white/60 text-sm">Image could not be loaded</p>
+              <p className="text-white/40 text-xs">Please try again or skip to next</p>
+            </div>
+          </div>
+        ) : (
+          <img
+            key={displayedIndex}
+            src={images[displayedIndex]}
+            alt={`Memory ${displayedIndex + 1}`}
+            onLoad={handleImageLoad}
+            onError={handleImageError}
+            className={cn(
+              "w-full h-full object-cover block",
+              !imageLoaded[displayedIndex] && "hidden"
+            )}
+            loading="eager"
+          />
+        )}
         {/* ─────────────────────────────────────────────────────────────────── */}
 
         {/* Gradient overlay */}

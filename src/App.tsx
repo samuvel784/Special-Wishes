@@ -28,6 +28,8 @@ const Privacy = lazy(() => import("./pages/Privacy"));
 const Information = lazy(() => import("./pages/Information"));
 const Premium = lazy(() => import("./pages/Premium"));
 const PremiumSuccess = lazy(() => import("./pages/PremiumSuccess"));
+const MoreOccasions = lazy(() => import("./pages/MoreOccasions"));
+const Profile = lazy(() => import("./pages/Profile"));
 const HeartStormWrapper = lazy(() => import("./pages/HeartStormWrapper"));
 const ThankYouPage = lazy(() => import("./pages/ThankYouPage"));
 const DiagnosticPage = lazy(() => import("./components/DiagnosticPage").then(m => ({ default: m.DiagnosticPage })));
@@ -113,6 +115,8 @@ const App = () => {
               {/* Payment */}
               <Route path="/premium" element={<Premium />} />
               <Route path="/premium-success" element={<PremiumSuccess />} />
+              <Route path="/more" element={<MoreOccasions />} />
+              <Route path="/profile" element={<Profile />} />
 
               {/* 404 */}
               <Route path="*" element={<NotFound />} />

@@ -10,6 +10,7 @@ import PasswordGate from '@/components/PasswordGate';
 import Celebration3D from '@/components/Celebration3D';
 import { GreetingData, occasions } from '@/types/greeting';
 import { cn } from '@/lib/utils';
+import { playSound } from '@/lib/sounds';
 
 type ViewStage = 'password' | 'envelope' | 'countdown' | 'slideshow' | 'letter' | 'celebration';
 
@@ -84,6 +85,7 @@ const ViewGreeting = () => {
   };
 
   const handleLetterComplete = () => {
+    playSound('celebration'); // Play celebration sound effect
     setStage('celebration');
   };
 

@@ -213,7 +213,7 @@ export default function PasswordGate({
         position: 'relative',
         zIndex: 10,
         width: '100%',
-        maxWidth: '440px',
+        maxWidth: 'min(440px, 90vw)',
         animation: 'fade-in 0.7s cubic-bezier(0.16,1,0.3,1) forwards',
       }}>
 

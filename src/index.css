@@ -685,3 +685,247 @@
 .starry-background-deep {
   background: radial-gradient(ellipse at top, #1a2332 0%, #0d1117 50%, #000000 100%);
 }
+
+/* ============================================
+   Greeting Card Themes (CSS-only)
+   ============================================ */
+
+/* Theme: Hearts */
+.theme-hearts::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23f43f5e' opacity='0.15'%3E%3Cpath d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E");
+  background-size: 30px 30px;
+  animation: float-hearts 20s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes float-hearts {
+  0% { background-position: 0 0; }
+  100% { background-position: 30px 600px; }
+}
+
+/* Theme: Stars */
+.theme-stars::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='%23fbbf24' opacity='0.2'%3E%3Cpath d='M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z'/%3E%3C/svg%3E");
+  background-size: 40px 40px;
+  animation: twinkle-stars 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes twinkle-stars {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.7; }
+}
+
+/* Theme: Particles */
+.theme-particles::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 20% 30%, rgba(236, 72, 153, 0.15) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 70%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
+                    radial-gradient(circle at 50% 50%, rgba(168, 85, 247, 0.1) 0%, transparent 30%);
+  animation: particle-pulse 8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes particle-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+/* Theme: Confetti */
+.theme-confetti::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Ccircle cx='5' cy='5' r='3' fill='%23f43f5e'/%3E%3C/svg%3E"),
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect x='0' y='0' width='8' height='8' fill='%23fbbf24'/%3E%3C/svg%3E"),
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpolygon points='3,0 6,6 0,6' fill='%2334d399'/%3E%3C/svg%3E");
+  background-size: 50px 50px, 70px 70px, 90px 90px;
+  animation: confetti-fall 15s linear infinite;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+@keyframes confetti-fall {
+  0% { background-position: 0 0, 0 0, 0 0; }
+  100% { background-position: 50px 500px, -20px 500px, 30px 500px; }
+}
+
+/* Theme: Flowers */
+.theme-flowers::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 24 24' fill='%23f472b6' opacity='0.12'%3E%3Cpath d='M12 2c-1.7 0-3.3.7-4.5 1.8C6.5 2.8 5.5 2 4 2 2 2 0 4 0 6.5c0 2.2 1.5 4.1 3.5 5.1L12 22l8.5-10.4c2-1 3.5-2.9 3.5-5.1C24 4 22 2 19.5 2c-1.5 0-2.5.8-3.5 1.8C15.3 2.7 13.7 2 12 2z'/%3E%3C/svg%3E");
+  background-size: 40px 40px;
+  animation: flower-sway 10s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes flower-sway {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(10px); }
+}
+
+/* Theme: Snow */
+.theme-snow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='white' opacity='0.4'%3E%3Cpath d='M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2l-3.24 3.24L5.34 3.34 2 6.83V11H2l3.24 3.24L2.83 17.66 6.17 21 11 19.66V22l3.24-3.24L17.66 21.17 21 17.83V13h-4.17l3.24-3.24L22 11z'/%3E%3C/svg%3E");
+  background-size: 30px 30px;
+  animation: snow-fall 12s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes snow-fall {
+  0% { background-position: 0 0; }
+  100% { background-position: 20px 600px; }
+}
+
+/* Theme: Butterflies */
+.theme-butterflies::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='%238b5cf6' opacity='0.15'%3E%3Cpath d='M12 10.5c-1.5 0-3 1.5-3 3 0 .5.2 1 .5 1.5l-2.5 2.5c-.5.5-.5 1.5 0 2s1.5.5 2 0l2.5-2.5c.5-.3 1-.5 1.5-.5 1.5 0 3-1.5 3-3s-1.5-3-3-3-3 1.5-3 3c0 1-.5 2-1 2.5l-2.5 2.5c-.5.5-1.5.5-2 0s-.5-1.5 0-2l2.5-2.5c.5-.5 1-1.5 1-2.5 0-1.5 1.5-3 3-3z'/%3E%3C/svg%3E");
+  background-size: 50px 50px;
+  animation: butterfly-fly 15s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes butterfly-fly {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(20px, -10px) rotate(5deg); }
+  50% { transform: translate(10px, 10px) rotate(-5deg); }
+  75% { transform: translate(-10px, -5px) rotate(3deg); }
+}
+
+/* Theme: Rain */
+.theme-rain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to bottom, transparent 0%, rgba(59, 130, 246, 0.3) 50%, transparent 100%);
+  background-size: 2px 20px;
+  background-position: 0 0;
+  animation: rain-fall 0.5s linear infinite;
+  pointer-events: none;
+  opacity: 0.3;
+}
+
+@keyframes rain-fall {
+  0% { background-position: 0 -20px; }
+  100% { background-position: 0 600px; }
+}
+
+/* Theme: Fireworks */
+.theme-fireworks::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 20% 20%, rgba(251, 191, 36, 0.2) 0%, transparent 30%),
+                    radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.2) 0%, transparent 30%),
+                    radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.15) 0%, transparent 25%);
+  animation: fireworks-burst 4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes fireworks-burst {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+/* ============================================
+   Letter Box Styles
+   ============================================ */
+
+/* Classic Style */
+.letter-style-classic {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #fbbf24;
+  border-radius: 4px;
+  box-shadow: 0 4px 15px rgba(251, 191, 36, 0.2);
+}
+
+/* Modern Style */
+.letter-style-modern {
+  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+}
+
+/* Polaroid Style */
+.letter-style-polaroid {
+  background: #ffffff;
+  border: 8px solid #ffffff;
+  border-bottom: 30px solid #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  transform: rotate(-2deg);
+}
+
+/* Folded Style */
+.letter-style-folded {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 50%, #fef3c7 100%);
+  position: relative;
+}
+
+.letter-style-folded::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.1), transparent);
+  border-radius: 4px 4px 0 0;
+}
+
+/* ============================================
+   Animation Speed Utilities
+   ============================================ */
+.animation-speed-slow {
+  animation-duration: 2s !important;
+  transition-duration: 2s !important;
+}
+
+.animation-speed-normal {
+  animation-duration: 1s !important;
+  transition-duration: 1s !important;
+}
+
+.animation-speed-fast {
+  animation-duration: 0.5s !important;
+  transition-duration: 0.5s !important;
+}
+
+/* ============================================
+   Font Style Classes
+   ============================================ */
+.font-dancing-script {
+  font-family: 'Dancing Script', cursive;
+}
+
+.font-pacifico {
+  font-family: 'Pacifico', cursive;
+}
+
+.font-great-vibes {
+  font-family: 'Great Vibes', cursive;
+}
+
+.font-satisfy {
+  font-family: 'Satisfy', cursive;
+}
+
+.font-caveat {
+  font-family: 'Caveat', cursive;
+}

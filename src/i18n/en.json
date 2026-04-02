@@ -1,0 +1,51 @@
+{
+  "common": {
+    "home": "Home",
+    "create": "Create",
+    "dashboard": "Dashboard",
+    "login": "Login",
+    "logout": "Logout",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "share": "Share",
+    "download": "Download",
+    "copy": "Copy",
+    "search": "Search",
+    "loading": "Loading...",
+    "error": "Error",
+    "success": "Success"
+  },
+  "greeting": {
+    "title": "Special Wishes",
+    "subtitle": "Create beautiful digital greeting cards",
+    "recipientName": "Recipient Name",
+    "senderName": "Your Name",
+    "message": "Message",
+    "selectOccasion": "Select Occasion",
+    "addImages": "Add Images",
+    "addMusic": "Add Music",
+    "setPassword": "Set Password",
+    "createGreeting": "Create Greeting",
+    "preview": "Preview",
+    "shareLink": "Share Link"
+  },
+  "dashboard": {
+    "myWishes": "My Wishes",
+    "totalWishes": "Total Wishes",
+    "active": "Active",
+    "expired": "Expired",
+    "totalViews": "Total Views",
+    "searchWishes": "Search wishes...",
+    "noWishes": "No wishes yet",
+    "createFirst": "Create your first special wish!"
+  },
+  "occasions": {
+    "birthday": "Birthday",
+    "valentinesDay": "Valentine's Day",
+    "anniversary": "Anniversary",
+    "christmas": "Christmas",
+    "newYear": "New Year"
+  }
+}

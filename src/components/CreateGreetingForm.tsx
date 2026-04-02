@@ -16,7 +16,7 @@ import {
   SendHorizontal,
   Sparkles
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -93,6 +93,81 @@ const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingForm
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  
+  // Auto-save states (hidden, no UI indicator)
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Draft storage key
+  const DRAFT_KEY = 'greeting-draft';
+  
+  // Auto-save draft to localStorage (silent, no UI feedback)
+  const saveDraft = () => {
+    if (isEditing) return;
+    try {
+      const draft = {
+        occasion: currentOccasion,
+        formData,
+        messages,
+        images: imagePreview,
+        expiresAt,
+        savedAt: new Date().toISOString()
+      };
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      setLastSaved(new Date());
+    } catch (error) {
+      // Silent fail - no user notification
+    }
+  };
+  
+  // Load draft from localStorage
+  const loadDraft = () => {
+    if (isEditing) return;
+    const draftStr = localStorage.getItem(DRAFT_KEY);
+    if (draftStr) {
+      try {
+        const draft = JSON.parse(draftStr);
+        const savedAt = new Date(draft.savedAt);
+        const hoursSince = (Date.now() - savedAt.getTime()) / (1000 * 60 * 60);
+        if (hoursSince < 24) {
+          setCurrentOccasion(draft.occasion);
+          setFormData(draft.formData);
+          setMessages(draft.messages);
+          setImagePreview(draft.images || []);
+          setExpiresAt(draft.expiresAt ? new Date(draft.expiresAt) : undefined);
+          setLastSaved(savedAt);
+          toast.info('Draft restored from your last session');
+        }
+      } catch (error) {
+        // Silent fail
+      }
+    }
+  };
+  
+  // Clear draft
+  const clearDraft = () => {
+    localStorage.removeItem(DRAFT_KEY);
+    setLastSaved(null);
+  };
+  
+  // Auto-save on form changes (debounced, silent)
+  useEffect(() => {
+    if (isEditing || !user) return;
+    
+    if (autoSaveTimeoutRef.current) {
+      clearTimeout(autoSaveTimeoutRef.current);
+    }
+    
+    autoSaveTimeoutRef.current = setTimeout(() => {
+      saveDraft();
+    }, 3000);
+    
+    return () => {
+      if (autoSaveTimeoutRef.current) {
+        clearTimeout(autoSaveTimeoutRef.current);
+      }
+    };
+  }, [formData, messages, imagePreview, expiresAt, user, isEditing]);
 
   // Authenticate user on mount
   useEffect(() => {
@@ -818,7 +893,17 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
                         onChange={(e) => updateMessage(index, e.target.value)}
                         placeholder={`Write your ${index === 0 ? 'heartfelt' : 'next'} message here...`}
                         className="min-h-[80px] sm:min-h-[100px] resize-none text-sm sm:text-base"
+                        maxLength={500}
                       />
+                      <div className="flex justify-end mt-1">
+                        <span className={cn(
+                          "text-xs",
+                          msg.length >= 450 ? "text-amber-500" : "",
+                          msg.length >= 500 ? "text-red-500 font-medium" : "text-muted-foreground"
+                        )}>
+                          {msg.length} / 500
+                        </span>
+                      </div>
                     </div>
                     {messages.length > 1 && (
                       <Button
@@ -848,7 +933,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
               Upload Images 📸 (max 5) *
             </Label>
             
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-4">
               {imagePreview.map((img, index) => (
                 <div key={index} className="relative aspect-square rounded-lg sm:rounded-xl overflow-hidden group shadow-lg">
                   <img src={img} alt={`Upload ${index + 1}`} className="w-full h-full object-cover"/>
@@ -995,14 +1080,13 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
             </p>
           </div>
 
-          {/* Submit Button */}
-          <div className="sticky bottom-0 left-0 right-0 bg-gradient-to-t from-background via-background to-transparent pt-4 pb-6 -mx-3 px-3 sm:mx-0 sm:px-0 sm:relative sm:pt-0 sm:pb-0 sm:bg-transparent">
+          {/* Submit Button - Full Width */}
+          <div className="animate-fade-up" style={{ animationDelay: '400ms' }}>
             <Button
               type="submit"
               variant="gradient"
               size="xl"
-              className="w-full animate-fade-up shadow-xl text-base sm:text-lg py-4 sm:py-6"
-              style={{ animationDelay: '400ms' }}
+              className="w-full shadow-xl text-base sm:text-lg py-4 sm:py-5"
               disabled={isSubmitting}
             >
               {isSubmitting ? (

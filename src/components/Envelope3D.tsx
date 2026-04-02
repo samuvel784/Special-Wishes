@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import StarryBackground from './StarryBackground';
+import { playSound } from '@/lib/sounds';
 
 interface Envelope3DProps {
   onOpen: () => void;
@@ -71,22 +72,22 @@ export default function Envelope3D({ onOpen }: Envelope3DProps) {
 
   const spawnBurst = () => {
     const list: Particle[] = [];
-    const total = 70;
+    const total = 40; // Reduced from 70 for better performance
     for (let i = 0; i < total; i++) {
       const a = (Math.PI * 2 * i) / total + (Math.random() - 0.5) * 0.5;
-      const s = 3 + Math.random() * 7;
+      const s = 3 + Math.random() * 6;
       const types: Particle['type'][] = ['heart', 'star', 'dot', 'ring'];
       list.push({
         id:      Date.now() + i,
         x: 0, y: 0,
         vx:      Math.cos(a) * s,
         vy:      Math.sin(a) * s - 4,
-        size:    4 + Math.random() * 11,
+        size:    5 + Math.random() * 10,
         color:   JEWEL[Math.floor(Math.random() * JEWEL.length)],
         rotation: Math.random() * 360,
-        rotSpeed: (Math.random() - 0.5) * 18,
-        life:    80 + Math.random() * 40,
-        maxLife: 120,
+        rotSpeed: (Math.random() - 0.5) * 15,
+        life:    70 + Math.random() * 35,
+        maxLife: 105,
         type:    types[Math.floor(Math.random() * types.length)],
       });
     }
