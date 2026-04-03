@@ -234,17 +234,24 @@ export const PrivacySection = () => {
             14. Contact Information
           </h2>
           <p>
-            Email: samuvel072@gmail.com
-            <br />
             Website: special-wishes-kohl.vercel.app
+
+            <br />
+
+            For any further communication, kindly reach out through my portfolio
+
+
+            
          {/* Social Buttons */}
         <div className="flex flex-wrap justify-end gap-4 mt-8">
          <a 
-             href="mailto:samuvel072@gmail.com?subject=🌟%20Message%20from%20Special-Wishes%20User ((        ))" 
-             className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
-         >
-             <b> Email Me </b>
-          </a>
+          href="https://portfolio-beta-sam.vercel.app" 
+          target="_blank" 
+          rel="noopener noreferrer" 
+          className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
+           >
+          Contact via Portfolio
+        </a>
         </div>
           </p>
         </div>
