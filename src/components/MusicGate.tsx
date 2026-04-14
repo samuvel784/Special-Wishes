@@ -91,8 +91,8 @@ export default function MusicGate({
             clearInterval(volumeIntervalRef.current);
           }
         }, 50);
-      } catch (err) {
-        console.warn("Autoplay blocked.");
+      } catch {
+        // Autoplay blocked - user will need to interact
       }
     }
 

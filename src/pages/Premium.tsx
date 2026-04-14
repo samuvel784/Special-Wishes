@@ -1,6 +1,7 @@
 import PageLayout from "@/components/PageLayout";
 import { Check, Coins, Sparkles } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from '@/lib/supabaseClient';
 
 declare global {
@@ -13,6 +14,18 @@ const Premium = () => {
   // ─── STATE ─────────────────────────────────────────────────────────────────
   const [loading, setLoading] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null);
+  const navigate = useNavigate();
+
+  const starfield = useMemo(() => (
+    Array.from({ length: 90 }).map((_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      size: 1 + Math.random() * 2.5,
+      duration: 2 + Math.random() * 3,
+      delay: Math.random() * 5
+    }))
+  ), []);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -42,7 +55,7 @@ const Premium = () => {
     planId: string
   ) => {
     if (!user) {
-      alert("Please login to purchase tokens");
+      navigate("/google-auth");
       return;
     }
 
@@ -409,17 +422,17 @@ const Premium = () => {
       <div className="prem-root">
         {/* ── Starfield ───────────────────────────────────────────────── */}
         <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', zIndex: 0 }}>
-          {Array.from({ length: 90 }).map((_, i) => (
-            <div key={i} style={{
+          {starfield.map((star) => (
+            <div key={star.id} style={{
               position: 'absolute',
               borderRadius: '50%',
               background: '#fff',
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              width: `${1 + Math.random() * 2.5}px`,
-              height: `${1 + Math.random() * 2.5}px`,
-              animation: `twk ${2 + Math.random() * 3}s ease-in-out infinite`,
-              animationDelay: `${Math.random() * 5}s`,
+              left: `${star.left}%`,
+              top: `${star.top}%`,
+              width: `${star.size}px`,
+              height: `${star.size}px`,
+              animation: `twk ${star.duration}s ease-in-out infinite`,
+              animationDelay: `${star.delay}s`,
             }} />
           ))}
         </div>

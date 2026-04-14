@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Loader2, CheckCircle2, XCircle, Heart } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
@@ -8,41 +8,39 @@ export default function PremiumSuccess() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<"verifying" | "success" | "error">("verifying");
   const [message, setMessage] = useState("Your premium activation is being processed...");
-  const [debugInfo, setDebugInfo] = useState<string>("");
 
   const orderId = params.get("order_id");
 
+  const floatingHearts = useMemo(() => (
+    Array.from({ length: 20 }).map((_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      delay: Math.random() * 5,
+      drift: (Math.random() - 0.5) * 200,
+      size: Math.random() * 20 + 10
+    }))
+  ), []);
+
   useEffect(() => {
     const verifyPayment = async () => {
-      console.log("🔍 Starting payment verification...");
-      console.log("📋 Order ID:", orderId);
-
       // 1. Get the current session
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
       if (sessionError) {
-        console.error("❌ Session error:", sessionError);
         setStatus("error");
         setMessage("Authentication error. Please log in again.");
-        setDebugInfo(`Session Error: ${sessionError.message}`);
         return;
       }
 
       if (!session?.user) {
-        console.error("❌ No user session found");
         setStatus("error");
         setMessage("User session not found. Please log in again.");
-        setDebugInfo("No active session");
         return;
       }
 
-      console.log("✅ User authenticated:", session.user.id);
-
       if (!orderId) {
-        console.error("❌ No order ID in URL");
         setStatus("error");
         setMessage("No order ID found. Redirecting to home...");
-        setDebugInfo("Missing order_id parameter");
         setTimeout(() => navigate("/"), 3000);
         return;
       }
@@ -50,10 +48,6 @@ export default function PremiumSuccess() {
       try {
         const backendUrl = import.meta.env.VITE_API_BASE;
         const verifyUrl = `${backendUrl}/api/payment/verify`;
-        
-        console.log("🌐 Backend URL:", backendUrl);
-        console.log("📡 Verify URL:", verifyUrl);
-        console.log("📤 Sending verification request...");
 
         // 2. Send verification request
         const response = await fetch(verifyUrl, {
@@ -67,39 +61,26 @@ export default function PremiumSuccess() {
           }),
         });
 
-        console.log("📥 Response status:", response.status);
-
         if (!response.ok) {
-          const errorText = await response.text();
-          console.error("❌ Response not OK:", response.status, errorText);
           throw new Error(`Server error: ${response.status}`);
         }
 
         const data = await response.json();
-        console.log("📊 Response data:", data);
 
         if (data.success) {
-          console.log("✅ Payment verified successfully!");
-          console.log("💰 Tokens added:", data.tokensAdded || data.tokens);
-          
           setStatus("success");
           setMessage("Payment Successful! Your tokens have been added.");
           
-          // Refresh the page to update token balance
           setTimeout(() => {
             window.location.href = "/";
           }, 3000);
         } else {
-          console.error("❌ Verification failed:", data.message);
           setStatus("error");
           setMessage(data.message || "Payment verification failed.");
-          setDebugInfo(`Backend message: ${data.message}`);
         }
-      } catch (error: unknown) {
-        console.error("💥 Verification error:", error);
+      } catch (error) {
         setStatus("error");
         setMessage("Failed to credit tokens. Contact support.");
-        setDebugInfo(`Error: ${error instanceof Error ? error.message : "Unknown error"}`);
       }
     };
 
@@ -115,18 +96,17 @@ export default function PremiumSuccess() {
       {/* FLOATING HEARTS */}
       {status === "success" && (
         <div className="fixed inset-0 pointer-events-none z-0">
-          {[...Array(20)].map((_, i) => (
+          {floatingHearts.map((heart) => (
             <div
-              key={i}
+              key={heart.id}
               className="absolute bottom-0 animate-heart-rise text-primary/40"
               style={{
-                left: `${Math.random() * 100}%`,
-                animationDelay: `${Math.random() * 5}s`,
-                // Custom CSS property for animation
-                '--heart-x': `${(Math.random() - 0.5) * 200}px`
+                left: `${heart.left}%`,
+                animationDelay: `${heart.delay}s`,
+                '--heart-x': `${heart.drift}px`
               } as React.CSSProperties}
             >
-              <Heart fill="currentColor" size={Math.random() * 20 + 10} />
+              <Heart fill="currentColor" size={heart.size} />
             </div>
           ))}
         </div>
@@ -161,14 +141,6 @@ export default function PremiumSuccess() {
             <h1 className="text-2xl font-bold mb-2 text-red-600">Payment Failed</h1>
             <p className="text-muted-foreground mb-4">{message}</p>
             
-            {/* Debug info for troubleshooting */}
-            {debugInfo && (
-              <div className="bg-gray-100 p-3 rounded-lg text-left mb-4">
-                <p className="text-xs font-mono text-gray-700">{debugInfo}</p>
-                <p className="text-xs font-mono text-gray-700 mt-1">Order: {orderId}</p>
-              </div>
-            )}
-
             <div className="space-y-2">
               <button 
                 onClick={() => navigate("/premium")} 
@@ -189,12 +161,6 @@ export default function PremiumSuccess() {
             </p>
           </>
         )}
-      </div>
-
-      {/* Console instruction */}
-      <div className="mt-4 text-center">
-        <p className="text-xs text-muted-foreground">
-        </p>
       </div>
     </div>
   );

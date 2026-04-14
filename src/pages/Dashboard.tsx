@@ -4,7 +4,7 @@ import {
   Search, Plus, Eye, Pencil, Trash2, Copy, ExternalLink,
   Gift, Calendar, Clock, TrendingUp, ChevronLeft, ChevronRight,
   MoreVertical, Check, X, Loader2, Home, Sparkles, LogOut, User,
-  Share2, QrCode, Copy as CopyIcon, User as ProfileIcon
+  Share2, Copy as CopyIcon, User as ProfileIcon
 } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -142,6 +142,7 @@ function WishCard({
   handlePreview,
   handleDeleteClick,
   handleShareClick,
+  handleEditClick,
   copiedId,
   selectedIds,
   bulkMode,
@@ -156,6 +157,7 @@ function WishCard({
   handlePreview: (g: Greeting) => void;
   handleDeleteClick: (g: Greeting) => void;
   handleShareClick: (g: Greeting) => void;
+  handleEditClick: (g: Greeting) => void;
   copiedId: string | null;
   selectedIds: Set<string>;
   bulkMode: boolean;
@@ -253,6 +255,17 @@ function WishCard({
             >
               <ExternalLink className="w-4 h-4" />
             </Button>
+            {/* Edit Button - Only for active greetings */}
+            {isActive && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleEditClick(greeting)}
+                title="Edit (100 tokens)"
+              >
+                <Pencil className="w-4 h-4" />
+              </Button>
+            )}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
@@ -260,6 +273,14 @@ function WishCard({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
+                {isActive && (
+                  <DropdownMenuItem 
+                    onClick={() => handleEditClick(greeting)}
+                  >
+                    <Pencil className="w-4 h-4 mr-2" />
+                    Edit (100 tokens)
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem 
                   className="text-red-600"
                   onClick={() => handleDeleteClick(greeting)}
@@ -299,6 +320,13 @@ const Dashboard = () => {
     title: '',
     recipient: ''
   });
+
+  // Edit modal state
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [greetingToEdit, setGreetingToEdit] = useState<Greeting | null>(null);
+  const [userTokens, setUserTokens] = useState<number>(0);
+  const [editing, setEditing] = useState(false);
+  const [tokenLoading, setTokenLoading] = useState(false);
   
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -518,6 +546,64 @@ const Dashboard = () => {
     }
   };
 
+  // Fetch user tokens for edit confirmation
+  const fetchUserTokens = async () => {
+    if (!user) return 0;
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("tokens")
+        .eq("id", user.id)
+        .single();
+      return data?.tokens ?? 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  // Handle edit click - show confirmation modal
+  const handleEditClick = async (greeting: Greeting) => {
+    setTokenLoading(true);
+    const tokens = await fetchUserTokens();
+    setUserTokens(tokens);
+    setGreetingToEdit(greeting);
+    setEditModalOpen(true);
+    setTokenLoading(false);
+  };
+
+  // Handle edit confirm - deduct tokens and navigate to edit
+  const handleEditConfirm = async () => {
+    if (!user || !greetingToEdit) return;
+
+    if (userTokens < 100) {
+      toast.error("Insufficient tokens. Please purchase more tokens to edit greetings.");
+      setEditModalOpen(false);
+      navigate("/premium");
+      return;
+    }
+
+    setEditing(true);
+    try {
+      // Deduct 100 tokens using RPC
+      const { error: tokenError } = await supabase.rpc("deduct_tokens_secure", {
+        p_user_id: user.id,
+        p_amount: 100
+      });
+
+      if (tokenError) throw tokenError;
+
+      toast.success("100 tokens deducted for editing");
+      setEditModalOpen(false);
+      // Navigate to edit page
+      navigate(`/dashboard/edit/${greetingToEdit.id}`);
+    } catch (error) {
+      console.error("Error deducting tokens:", error);
+      toast.error("Failed to edit greeting. Please try again.");
+    } finally {
+      setEditing(false);
+    }
+  };
+
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   return (
@@ -602,9 +688,18 @@ const Dashboard = () => {
         <div className="bg-white/60 backdrop-blur-xl border-b border-slate-200/30 sticky top-0 z-30">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-2xl font-display font-bold text-foreground">My Wishes</h1>
-                <p className="text-sm text-muted-foreground">Manage and track your special wishes</p>
+              <div className="flex items-center gap-4">
+                <button 
+                  onClick={() => navigate("/")}
+                  className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span className="text-sm font-medium">Back to Home</span>
+                </button>
+                <div>
+                  <h1 className="text-2xl font-display font-bold text-foreground">My Wishes</h1>
+                  <p className="text-sm text-muted-foreground">Manage and track your special wishes</p>
+                </div>
               </div>
               <Button 
                 variant="gradient" 
@@ -761,6 +856,7 @@ const Dashboard = () => {
                 handlePreview={handlePreview}
                 handleDeleteClick={handleDeleteClick}
                 handleShareClick={handleShareClick}
+                handleEditClick={handleEditClick}
                 copiedId={copiedId}
                 selectedIds={selectedIds}
                 bulkMode={bulkMode}
@@ -833,6 +929,68 @@ const Dashboard = () => {
             >
               {deleting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Confirmation Dialog */}
+      <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="w-5 h-5" />
+              Edit Greeting
+            </DialogTitle>
+            <DialogDescription>
+              Editing "{greetingToEdit?.title}" will cost <span className="font-semibold text-primary">100 tokens</span>.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Current Balance:</span>
+                <span className="font-medium">{userTokens} tokens</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Edit Cost:</span>
+                <span className="font-medium text-destructive">-100 tokens</span>
+              </div>
+              <div className="border-t pt-2 flex justify-between text-sm font-medium">
+                <span>After Edit:</span>
+                <span className={userTokens >= 100 ? "text-green-600" : "text-red-600"}>
+                  {userTokens >= 100 ? userTokens - 100 : 0} tokens
+                </span>
+              </div>
+            </div>
+            {userTokens < 100 && (
+              <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+                <p className="text-sm text-amber-800">
+                  ⚠️ You don't have enough tokens. Please purchase more to edit greetings.
+                </p>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditModalOpen(false)} disabled={editing}>
+              Cancel
+            </Button>
+            <Button 
+              variant="gradient" 
+              onClick={handleEditConfirm}
+              disabled={editing || tokenLoading || userTokens < 100}
+            >
+              {editing ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Editing...
+                </>
+              ) : (
+                <>
+                  <Pencil className="w-4 h-4 mr-2" />
+                  Edit - 100 tokens
+                </>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

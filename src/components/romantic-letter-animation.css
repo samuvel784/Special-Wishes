@@ -156,3 +156,123 @@
 .animate-float-heart {
   animation: float-heart 2s ease-out forwards;
 }
+
+/* Fade in animation for images and letters */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.8s ease-out forwards;
+}
+
+/* Fade in with scale for smoother entrance */
+@keyframes fade-in-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in-scale {
+  animation: fade-in-scale 0.8s ease-out forwards;
+}
+
+/* 3D Card Styles */
+.card-3d-container {
+  perspective: 1500px;
+  perspective-origin: center center;
+}
+
+.card-3d {
+  transform-style: preserve-3d;
+  transition: box-shadow 0.1s ease-out;
+  will-change: transform;
+}
+
+.card-3d-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+/* Card edge/thickness effect - creates depth illusion */
+.card-3d-thickness {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transform-style: preserve-3d;
+}
+
+/* Edge highlight that moves with rotation */
+.card-3d-edge-highlight {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.6;
+  transition: opacity 0.15s ease-out;
+}
+
+/* Card cursor states */
+.card-3d {
+  cursor: grab;
+}
+
+.card-3d:active {
+  cursor: grabbing;
+}
+
+/* Golden growing color animation for Next button */
+@keyframes golden-pulse {
+  0%, 100% {
+    background: linear-gradient(135deg, hsl(45 80% 50%) 0%, hsl(45 90% 60%) 100%);
+    box-shadow: 0 0 15px hsl(45 80% 50% / 0.6), 0 0 30px hsl(45 80% 50% / 0.3);
+    transform: scale(1);
+  }
+  50% {
+    background: linear-gradient(135deg, hsl(45 100% 60%) 0%, hsl(45 100% 75%) 100%);
+    box-shadow: 0 0 25px hsl(45 100% 60% / 0.8), 0 0 50px hsl(45 100% 50% / 0.4);
+    transform: scale(1.05);
+  }
+}
+
+.animate-golden-glow {
+  animation: golden-pulse 1.5s ease-in-out infinite;
+  background: linear-gradient(135deg, hsl(45 85% 55%) 0%, hsl(45 95% 65%) 100%);
+  border: 2px solid hsl(45 100% 70%);
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+.animate-golden-glow:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 35px hsl(45 100% 65% / 0.9), 0 0 70px hsl(45 100% 50% / 0.5);
+}
+
+/* Handwritten text reveal animation */
+@keyframes handwrite-reveal {
+  from {
+    opacity: 0.7;
+    transform: translateX(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-handwrite {
+  animation: handwrite-reveal 0.15s ease-out;
+}

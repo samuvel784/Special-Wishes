@@ -1,10 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Bold, RotateCcw } from 'lucide-react';
 import CinematicBackground from './CinematicBackground';
 import { useNavigate } from "react-router-dom";
-
 
 interface FinalMessageCardProps {
   title: string;
@@ -25,22 +23,84 @@ const FinalMessageCard = ({
 }: FinalMessageCardProps) => {
   const [rotationX, setRotationX] = useState(0);
   const [rotationY, setRotationY] = useState(0);
-  const [autoRotateAngle, setAutoRotateAngle] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  
+  // Word animation state
+  const [isBackVisible, setIsBackVisible] = useState(false);
+  const [revealedWordCount, setRevealedWordCount] = useState(0);
+  
   const containerRef = useRef<HTMLDivElement>(null);
   const lastPos = useRef({ x: 0, y: 0 });
+  const wordIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const isDraggingRef = useRef(false);
+  const autoRotateIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
 
+  // Default message if none provided
+  const defaultMessage = "In all the world there no heart for me like yours. In all the world there is no love for you like mine.";
+  const messageText = message || defaultMessage;
+  const words = messageText.split(/\s+/);
 
-  // Slow auto-rotation when not dragging
+  // Calculate if back face is visible based on rotation
+  const normalizedRotationY = ((rotationY % 360) + 360) % 360;
+  const showingBack = normalizedRotationY >= 90 && normalizedRotationY <= 270;
+
+  // Word animation effect - plays once, 5 words per second, NO reset on flip back
   useEffect(() => {
-    if (isDragging) return;
+    if (showingBack && !isBackVisible) {
+      setIsBackVisible(true);
+      
+      wordIntervalRef.current = setInterval(() => {
+        setRevealedWordCount(prev => {
+          if (prev >= words.length) {
+            if (wordIntervalRef.current) {
+              clearInterval(wordIntervalRef.current);
+            }
+            return prev;
+          }
+          return prev + 1;
+        });
+      }, 200); // 5 words per second (200ms)
+    } else if (!showingBack) {
+      setIsBackVisible(false);
+      if (wordIntervalRef.current) {
+        clearInterval(wordIntervalRef.current);
+        wordIntervalRef.current = null;
+      }
+    }
     
-    const interval = setInterval(() => {
-      setAutoRotateAngle(prev => prev + 0.85);
+    return () => {
+      if (wordIntervalRef.current) {
+        clearInterval(wordIntervalRef.current);
+        wordIntervalRef.current = null;
+      }
+    };
+  }, [showingBack, words.length]);
+
+  // Sync dragging ref with state
+  useEffect(() => {
+    isDraggingRef.current = isDragging;
+  }, [isDragging]);
+
+  // Auto-rotation effect - pauses when dragging, resumes when released
+  useEffect(() => {
+    if (autoRotateIntervalRef.current) {
+      clearInterval(autoRotateIntervalRef.current);
+      autoRotateIntervalRef.current = null;
+    }
+    
+    if (isDraggingRef.current) return;
+    
+    autoRotateIntervalRef.current = setInterval(() => {
+      setRotationY(prev => (prev + 0.8) % 360);
     }, 50);
     
-    return () => clearInterval(interval);
+    return () => {
+      if (autoRotateIntervalRef.current) {
+        clearInterval(autoRotateIntervalRef.current);
+        autoRotateIntervalRef.current = null;
+      }
+    };
   }, [isDragging]);
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -85,8 +145,6 @@ const FinalMessageCard = ({
     setIsDragging(false);
   };
 
-  const totalRotation = isDragging ? rotationY : rotationY + autoRotateAngle;
-
   return (
     <div 
       ref={containerRef}
@@ -111,7 +169,7 @@ const FinalMessageCard = ({
         )}
         style={{
           transformStyle: 'preserve-3d',
-          transform: `rotateX(${rotationX}deg) rotateY(${totalRotation}deg)`,
+          transform: `rotateX(${rotationX}deg) rotateY(${rotationY}deg)`,
         }}
       >
         {/* Front face */}
@@ -200,37 +258,46 @@ const FinalMessageCard = ({
           <div className="absolute inset-4 sm:inset-5 border border-primary/10 rounded-xl pointer-events-none" />
 
           <div className="relative h-full flex flex-col items-center justify-center p-6 sm:p-8">
-            <p className="text-sm sm:text-base text-foreground/50 mb-4">For My Soul...🥰</p>
+            {/* For My Soul - Red color with pulse */}
+            <p className="text-sm sm:text-base font-semibold text-red-600 mb-4 animate-pulse">
+              For My Soul... 🥰
+            </p>
             
-            {message ? (
-              <p className="text-base sm:text-lg text-foreground/80 text-center leading-relaxed font-display italic max-h-[280px] sm:max-h-[320px] overflow-y-auto px-2">
-                "{message}"
+            {/* Message with word animation */}
+            <div className="max-h-[280px] sm:max-h-[320px] overflow-y-auto px-2">
+              <p className="text-base sm:text-lg text-foreground/80 text-center leading-relaxed font-display italic">
+                {words.map((word, index) => (
+                  <span
+                    key={index}
+                    style={{
+                      color: index < revealedWordCount ? '#581c87' : undefined,
+                      fontWeight: index < revealedWordCount ? 700 : undefined,
+                      transition: 'color 0.3s ease-out, font-weight 0.3s ease-out'
+                    }}
+                  >
+                    {word}{index < words.length - 1 ? ' ' : ''}
+                  </span>
+                ))}
+                {revealedWordCount >= words.length && <span style={{ color: '#581c87' }}> ❤️</span>}
               </p>
-            ) : (
-              <p className="text-foreground/40 italic text-center">
-              
-                In all the world there 
-                no heart for me like yours. 
-                In all the world there is 
-                no love for you like mine.❤️
-                
-              </p>
-            )}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Replay button */}
-      <div className="mt-10 sm:mt-12 z-10">
-        <Button
-           onClick={() => {
-           navigate(`/heartstorm?code=${greetingCode}`);
-          }}
-           >
-          Next
+      {/* Next button - appears when all words are revealed */}
+      {revealedWordCount >= words.length && (
+        <div className="mt-10 sm:mt-12 z-10 animate-fade-in-scale">
+          <Button
+            onClick={() => {
+              navigate(`/heartstorm?code=${greetingCode}`);
+            }}
+            className="animate-golden-glow px-8 py-4 text-lg font-bold rounded-full"
+          >
+            Next ✨
           </Button>
-
-      </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Heart } from "lucide-react";
+import { Heart, ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type PageLayoutProps = {
@@ -19,6 +19,17 @@ const PageLayout = ({ children }: PageLayoutProps) => {
         <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-bl from-primary/20 to-transparent rounded-full blur-3xl" />
         <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gradient-to-tr from-gold/20 to-transparent rounded-full blur-3xl" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-coral/10 to-rose-gold/10 rounded-full blur-3xl" />
+      </div>
+
+      {/* Back to Home Button */}
+      <div className="relative z-20 pt-4 px-4 sm:px-6">
+        <Link 
+          to="/" 
+          className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors"
+        >
+          <ChevronLeft className="w-5 h-5" />
+          <span className="font-medium">Back to Home</span>
+        </Link>
       </div>
 
       {/* Page Content */}

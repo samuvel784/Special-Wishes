@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -15,6 +15,13 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | null>(null);
   const [showPopup, setShowPopup] = useState(true);
   const [displayedIndex, setDisplayedIndex] = useState(0);
+  const [isFadingIn, setIsFadingIn] = useState(false);
+  const [currentProgress, setCurrentProgress] = useState(0);
+
+  // Refs for stable values in intervals/callbacks
+  const isTransitioningRef = useRef(false);
+  const currentIndexRef = useRef(0);
+  const progressRef = useRef(0);
 
   // ── FIX: track each image's detected aspect ratio ──────────────────────────
   const [imageAspectRatio, setImageAspectRatio] = useState<number | null>(null);
@@ -34,10 +41,19 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   const isFirstImage = currentIndex === 0;
   const isLastImage = currentIndex === images.length - 1;
 
+  // Sync refs with state
+  useEffect(() => {
+    isTransitioningRef.current = isTransitioning;
+  }, [isTransitioning]);
+
+  useEffect(() => {
+    currentIndexRef.current = currentIndex;
+  }, [currentIndex]);
+
   // ── FIX: restore cached ratio when the displayed index changes ─────────────
   useEffect(() => {
     const cached = aspectRatioCache.current[displayedIndex];
-    setImageAspectRatio(cached ?? null);   // null = unknown until onLoad fires
+    setImageAspectRatio(cached ?? null);
   }, [displayedIndex]);
   // ───────────────────────────────────────────────────────────────────────────
 
@@ -62,6 +78,76 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     }
   }, [currentIndex, images]);
 
+  // Preload next image
+  useEffect(() => {
+    const preloadNext = () => {
+      const nextIndex = currentIndexRef.current + 1;
+      if (nextIndex < images.length) {
+        const img = new Image();
+        img.src = images[nextIndex];
+      }
+    };
+    preloadNext();
+  }, [images]);
+
+  // ── FIX: Progress-based auto-advance with loading bar dots ──────────────────
+  useEffect(() => {
+    const TOTAL_DURATION = 5000;
+    const TICK_INTERVAL = 50;
+    const ticksPerCycle = TOTAL_DURATION / TICK_INTERVAL;
+    let tickCount = 0;
+
+    const progressInterval = setInterval(() => {
+      tickCount++;
+      const progress = (tickCount / ticksPerCycle) * 100;
+      progressRef.current = progress;
+      setCurrentProgress(progress);
+
+      if (tickCount >= ticksPerCycle) {
+        tickCount = 0;
+        progressRef.current = 0;
+        setCurrentProgress(0);
+
+        const currentIdx = currentIndexRef.current;
+        const totalImages = images.length;
+
+        if (!isTransitioningRef.current && currentIdx < totalImages - 1) {
+          setSwipeDirection('left');
+          setIsTransitioning(true);
+
+          setTimeout(() => {
+            const nextIndex = currentIdx + 1;
+            setCurrentIndex(nextIndex);
+            setDisplayedIndex(nextIndex);
+            setIsTransitioning(false);
+            setSwipeDirection(null);
+          }, 400);
+        } else if (currentIdx >= totalImages - 1) {
+          clearInterval(progressInterval);
+          onComplete();
+        }
+      }
+    }, TICK_INTERVAL);
+
+    return () => clearInterval(progressInterval);
+  }, [images.length, onComplete]);
+  // ───────────────────────────────────────────────────────────────────────────
+
+  // ── Keyboard navigation for accessibility ──────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        handlePrevious();
+      } else if (e.key === 'ArrowRight') {
+        handleNext();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handlePrevious, handleNext]);
+  // ───────────────────────────────────────────────────────────────────────────
+
   // ── FIX: called when the <img> element finishes loading ────────────────────
   const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth, naturalHeight } = e.currentTarget;
@@ -81,32 +167,41 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   };
   // ───────────────────────────────────────────────────────────────────────────
 
-  const handlePrevious = () => {
-    if (isTransitioning || isFirstImage) return;
+  const handlePrevious = useCallback(() => {
+    if (isTransitioningRef.current || currentIndex === 0) return;
     setSwipeDirection('right');
     setIsTransitioning(true);
+    setIsFadingIn(true);
+    
     setTimeout(() => {
       const newIndex = currentIndex - 1;
       setCurrentIndex(newIndex);
       setDisplayedIndex(newIndex);
       setIsTransitioning(false);
       setSwipeDirection(null);
+      setTimeout(() => setIsFadingIn(false), 800);
     }, 400);
-  };
+  }, [currentIndex]);
 
-  const handleNext = () => {
-    if (isTransitioning) return;
-    if (isLastImage) { onComplete(); return; }
+  const handleNext = useCallback(() => {
+    if (isTransitioningRef.current) return;
+    if (currentIndex >= images.length - 1) { 
+      onComplete(); 
+      return; 
+    }
     setSwipeDirection('left');
     setIsTransitioning(true);
-    const nextIndex = currentIndex + 1;
+    setIsFadingIn(true);
+    
     setTimeout(() => {
+      const nextIndex = currentIndex + 1;
       setCurrentIndex(nextIndex);
       setDisplayedIndex(nextIndex);
       setIsTransitioning(false);
       setSwipeDirection(null);
+      setTimeout(() => setIsFadingIn(false), 800);
     }, 400);
-  };
+  }, [currentIndex, images.length, onComplete]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
@@ -119,7 +214,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
 
   const handleTouchEnd = () => {
     const diff = touchStartX.current - touchEndX.current;
-    const threshold = 40;
+    const threshold = 30;
     if (Math.abs(diff) > threshold) {
       if (diff > 0 && !isLastImage) handleNext();
       else if (diff < 0 && !isFirstImage) handlePrevious();
@@ -148,26 +243,72 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   // ───────────────────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center p-3 sm:p-4 overflow-hidden relative">
+    <div 
+      className="min-h-screen w-full flex flex-col items-center justify-center p-3 sm:p-4 overflow-hidden relative"
+      role="region"
+      aria-label="Image slideshow"
+    >
       {/* Cinematic background */}
       <CinematicBackground />
 
-      {/* Progress dots */}
-      <div className="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 flex gap-1.5 sm:gap-2 z-20">
+      {/* Progress loading bars */}
+      <div 
+        className="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 flex gap-2 sm:gap-3 z-20"
+        role="tablist"
+        aria-label="Slideshow progress"
+      >
         {images.map((_, idx) => (
-          <div key={idx} className="relative">
-            <div
-              className={cn(
-                "w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full transition-all duration-500",
-                idx === currentIndex
-                  ? "bg-white scale-125"
-                  : idx < currentIndex
-                  ? "bg-white/60"
-                  : "bg-white/30"
-              )}
-            />
-            {idx === currentIndex && (
-              <div className="absolute inset-0 rounded-full bg-white animate-ping opacity-30" />
+          <div 
+            key={idx} 
+            className="cursor-pointer"
+            role="tab"
+            aria-selected={idx === currentIndex}
+            aria-label={`Image ${idx + 1} of ${images.length}`}
+            tabIndex={0}
+            onClick={() => {
+              if (idx !== currentIndex && !isTransitioning) {
+                setSwipeDirection(idx > currentIndex ? 'left' : 'right');
+                setIsTransitioning(true);
+                if (idx === currentIndex - 1) {
+                  setCurrentProgress(0);
+                  progressRef.current = 0;
+                } else if (idx > currentIndex) {
+                  progressRef.current = 0;
+                  setCurrentProgress(0);
+                }
+                setTimeout(() => {
+                  setCurrentIndex(idx);
+                  setDisplayedIndex(idx);
+                  setIsTransitioning(false);
+                  setSwipeDirection(null);
+                }, 400);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                e.currentTarget.click();
+              }
+            }}
+          >
+            {idx === currentIndex ? (
+              <div className="w-8 h-2 sm:w-10 sm:h-2.5 rounded-full bg-white/25 overflow-hidden">
+                <div 
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 transition-all duration-100"
+                  style={{ width: `${currentProgress}%` }}
+                  role="progressbar"
+                  aria-valuenow={currentProgress}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                />
+              </div>
+            ) : (
+              <div className={cn(
+                "w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full transition-all duration-300",
+                idx < currentIndex
+                  ? "bg-white/60 hover:bg-white/80"
+                  : "bg-white/30 hover:bg-white/50"
+              )} />
             )}
           </div>
         ))}
@@ -178,10 +319,9 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
         className={cn(
           'relative max-w-6xl rounded-2xl sm:rounded-3xl overflow-hidden transition-all duration-400 ease-out z-10',
           containerWidthClass,
-          showPopup && 'animate-popup',
+          isFadingIn && 'animate-fade-in-scale',
           isTransitioning && swipeDirection === 'left'  && 'opacity-0 -translate-x-8 scale-95',
-          isTransitioning && swipeDirection === 'right' && 'opacity-0  translate-x-8 scale-95',
-          !isTransitioning && !showPopup && 'opacity-100 translate-x-0 scale-100'
+          isTransitioning && swipeDirection === 'right' && 'opacity-0  translate-x-8 scale-95'
         )}
         style={containerStyle}
         onTouchStart={handleTouchStart}
@@ -206,8 +346,8 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
           <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-gray-800 to-gray-900">
             <div className="flex flex-col items-center gap-3 text-center p-4">
               <div className="text-5xl opacity-50">🖼️</div>
-              <p className="text-white/60 text-sm">Image could not be loaded</p>
-              <p className="text-white/40 text-xs">Please try again or skip to next</p>
+              <p className="text-white/70 text-sm">Image could not be loaded</p>
+              <p className="text-white/60 text-xs">Please try again or skip to next</p>
             </div>
           </div>
         ) : (
@@ -221,7 +361,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
               "w-full h-full object-cover block",
               !imageLoaded[displayedIndex] && "hidden"
             )}
-            loading="eager"
+            loading="lazy"
           />
         )}
         {/* ─────────────────────────────────────────────────────────────────── */}
@@ -257,6 +397,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
               "border border-white/20 text-white"
             )}
             disabled={isTransitioning}
+            aria-label="Previous image"
           >
             <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 mr-1" />
             Previous
@@ -273,6 +414,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
             "border border-white/25 text-white shadow-xl"
           )}
           disabled={isTransitioning}
+          aria-label={isLastImage ? "Continue to next step" : "Next image"}
         >
           {isLastImage ? 'Continue💐' : 'Next'}
           <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 ml-1" />
@@ -281,7 +423,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
 
       {/* Swipe hint */}
       <div className="mt-3 sm:mt-4 text-center relative z-10">
-        <p className="text-xs sm:text-sm text-white/40"></p>
+        <p className="text-xs sm:text-sm text-white/50">Swipe or use arrows to navigate</p>
       </div>
     </div>
   );

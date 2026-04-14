@@ -82,6 +82,16 @@ const AnimatedBackground = ({ type = 'romantic' }: AnimatedBackgroundProps) => {
     })), []
   );
 
+  // Generate sparkle bursts (fixed positions)
+  const sparkleBursts = useMemo(() => 
+    [...Array(8)].map((_, i) => ({
+      id: i,
+      left: Math.random() * 100,
+      top: Math.random() * 100,
+      delay: Math.random() * 8,
+    })), []
+  );
+
   if (type === 'romantic') {
     const currentGradient = GRADIENT_COLORS[gradientIndex];
     
@@ -89,9 +99,10 @@ const AnimatedBackground = ({ type = 'romantic' }: AnimatedBackgroundProps) => {
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {/* Animated gradient background */}
         <div 
-          className="absolute inset-0 transition-all duration-[8000ms] ease-in-out"
+          className="absolute inset-0 transition-all ease-in-out"
           style={{
             background: `linear-gradient(135deg, ${currentGradient.from} 0%, ${currentGradient.via} 50%, ${currentGradient.to} 100%)`,
+            transitionDuration: '8000ms',
           }}
         />
 
@@ -240,14 +251,14 @@ const AnimatedBackground = ({ type = 'romantic' }: AnimatedBackgroundProps) => {
         ))}
 
         {/* Sparkle bursts (reduced for performance) */}
-        {[...Array(8)].map((_, i) => (
+        {sparkleBursts.map((sparkle) => (
           <div
-            key={`sparkle-${i}`}
+            key={`sparkle-${sparkle.id}`}
             className="absolute animate-sparkle-burst"
             style={{
-              left: `${Math.random() * 100}%`,
-              top: `${Math.random() * 100}%`,
-              animationDelay: `${Math.random() * 8}s`,
+              left: `${sparkle.left}%`,
+              top: `${sparkle.top}%`,
+              animationDelay: `${sparkle.delay}s`,
               animationDuration: '5s',
             }}
           >

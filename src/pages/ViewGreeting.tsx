@@ -10,7 +10,6 @@ import PasswordGate from '@/components/PasswordGate';
 import Celebration3D from '@/components/Celebration3D';
 import { GreetingData, occasions } from '@/types/greeting';
 import { cn } from '@/lib/utils';
-import { playSound } from '@/lib/sounds';
 
 type ViewStage = 'password' | 'envelope' | 'countdown' | 'slideshow' | 'letter' | 'celebration';
 
@@ -21,6 +20,7 @@ const ViewGreeting = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [musicStarted, setMusicStarted] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const fadeInIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     // Load greeting from localStorage
@@ -50,10 +50,12 @@ const ViewGreeting = () => {
       audioRef.current.play().then(() => {
         // Fade in
         let vol = 0;
-        const fadeIn = setInterval(() => {
+        fadeInIntervalRef.current = setInterval(() => {
           vol = Math.min(vol + 0.05, 0.7);
           if (audioRef.current) audioRef.current.volume = vol;
-          if (vol >= 0.7) clearInterval(fadeIn);
+          if (vol >= 0.7) {
+            if (fadeInIntervalRef.current) clearInterval(fadeInIntervalRef.current);
+          }
         }, 100);
         setMusicStarted(true);
       }).catch(() => {
@@ -61,6 +63,15 @@ const ViewGreeting = () => {
       });
     }
   };
+
+  // Cleanup fadeIn interval on unmount
+  useEffect(() => {
+    return () => {
+      if (fadeInIntervalRef.current) {
+        clearInterval(fadeInIntervalRef.current);
+      }
+    };
+  }, []);
 
   const handlePasswordCorrect = () => {
     setStage('envelope');

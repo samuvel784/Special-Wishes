@@ -1,26 +1,25 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabaseClient";
-import { ArrowLeft, Sparkles, Gift } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import { mainOccasions, moreOccasions, Occasion } from "@/types/greeting";
-import type { User } from "@supabase/supabase-js";
 
 const MoreOccasions = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<any>(null);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
 
   // Combine all occasions (excluding main page ones)
   const allOccasions = [...mainOccasions, ...moreOccasions];
 
   // Check auth on mount
-  useState(() => {
+  useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setUser(data?.user ?? null);
     });
-  });
+  }, []);
 
   const handleOccasionClick = (occasion: Occasion) => {
     if (!user) {

@@ -136,11 +136,20 @@ const RomanticLetterCard = ({
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [slideDirection, setSlideDirection] = useState<'down' | 'up' | null>(null);
   const [hasAnimatedIn, setHasAnimatedIn] = useState<Set<number>>(new Set([0]));
+  const [isFadingIn, setIsFadingIn] = useState(true);
   
   // Handwritten animation states
   const [displayedText, setDisplayedText] = useState('');
   const [isAnimating, setIsAnimating] = useState(true);
   const animationRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Scroll to top on card change
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsFadingIn(true);
+    const timer = setTimeout(() => setIsFadingIn(false), 800);
+    return () => clearTimeout(timer);
+  }, [currentCardIndex]);
   
   // Animation settings: ~20 characters per second (slower, more romantic)
   const CHARS_PER_SECOND = 20;
@@ -226,31 +235,30 @@ const RomanticLetterCard = ({
 
       <div className="w-full max-w-[92%] sm:max-w-[85%] md:max-w-3xl lg:max-w-4xl mx-auto">
 
-        {/* Title - Always visible with dark backdrop for contrast */}
-        <div className="relative text-center mb-8 sm:mb-10 md:mb-12 w-full">
-          {/* Dark backdrop for title area */}
-          <div className="absolute inset-0 -mx-4 sm:-mx-6 md:-mx-8 bg-gradient-to-b from-black/60 via-black/40 to-transparent rounded-2xl sm:rounded-3xl" />
-          
-          <div className="relative z-10 py-4 sm:py-6">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-display font-bold text-white mb-5 sm:mb-6 md:mb-7 px-4 leading-tight"
-              style={{
-                textShadow: '0 4px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(212, 175, 55, 0.5)',
-              }}>
-              {title}
-            </h1>
-            <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-5">
-              <div className="h-0.5 w-14 sm:w-18 md:w-22 bg-gradient-to-r from-transparent to-white/60" />
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <span className="text-white/80 text-sm sm:text-base">✦</span>
-                <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl text-white font-display">
-                  Dear <span className="font-bold drop-shadow-lg" style={{ fontFamily: "'Dancing Script', cursive" }}>{recipientName}</span>
-                </p>
-                <span className="text-white/80 text-sm sm:text-base">✦</span>
+        {/* Title - Only visible for first letter */}
+        {currentCardIndex === 0 && (
+          <div className="relative text-center mb-8 sm:mb-10 md:mb-12 w-full">
+            <div className="relative z-10 py-4 sm:py-6">
+              <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-display font-bold text-white mb-5 sm:mb-6 md:mb-7 px-4 leading-tight"
+                style={{
+                  textShadow: '0 4px 40px rgba(0, 0, 0, 0.8), 0 0 30px rgba(212, 175, 55, 0.5)',
+                }}>
+                {title}
+              </h1>
+              <div className="flex items-center justify-center gap-3 sm:gap-4 md:gap-5 mb-4 sm:mb-5">
+                <div className="h-0.5 w-14 sm:w-18 md:w-22 bg-gradient-to-r from-transparent to-white/60" />
+                <div className="flex items-center gap-1.5 sm:gap-2">
+                  <span className="text-white/80 text-sm sm:text-base">✦</span>
+                  <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-white font-display">
+                    Dear <span className="font-semibold drop-shadow-lg" style={{ fontFamily: "'Playfair Display', Georgia, serif", fontStyle: 'italic' }}>{recipientName}</span>
+                  </p>
+                  <span className="text-white/80 text-sm sm:text-base">✦</span>
+                </div>
+                <div className="h-0.5 w-14 sm:w-18 md:w-22 bg-gradient-to-l from-transparent to-white/60" />
               </div>
-              <div className="h-0.5 w-14 sm:w-18 md:w-22 bg-gradient-to-l from-transparent to-white/60" />
             </div>
           </div>
-        </div>
+        )}
 
         {/* Counter */}
         <div className="mb-6 sm:mb-8 flex justify-center">
@@ -264,6 +272,7 @@ const RomanticLetterCard = ({
         {/* Letter Card */}
         <div className={cn(
           "relative w-full transition-all duration-500 ease-out mb-8 sm:mb-10 md:mb-12",
+          isFadingIn && "animate-fade-in-scale",
           isNewCard && "animate-slide-in-up",
           isTransitioning && slideDirection === 'down' && "opacity-0 translate-y-8 scale-95",
           isTransitioning && slideDirection === 'up' && "opacity-0 -translate-y-8 scale-95",
@@ -351,16 +360,14 @@ const RomanticLetterCard = ({
         {/* Signature - Stays visible until they click Next */}
         {isLastCard && !isTransitioning && (
           <div className="relative text-center w-full px-4 sm:px-6 md:px-8 mb-8 sm:mb-10">
-            {/* Dark backdrop for signature */}
-            <div className="absolute inset-0 -mx-4 sm:-mx-6 md:-mx-8 bg-gradient-to-t from-black/60 via-black/40 to-transparent rounded-2xl sm:rounded-3xl" />
-            
             <div className="relative z-10 py-4 sm:py-6">
               <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-display text-white/90 mb-3 sm:mb-4">
                 Forever by your side,
               </p>
-              <p className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-white"
+              <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-white"
                 style={{ 
-                  fontFamily: "'Dancing Script', cursive",
+                  fontFamily: "'Playfair Display', Georgia, serif",
+                  fontStyle: 'italic',
                   textShadow: '0 4px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(212, 175, 55, 0.6)',
                 }}>
                 {senderName}
@@ -411,32 +418,6 @@ const RomanticLetterCard = ({
             </span>
           </Button>
         </div>
-      </div>
-
-      {/* Progress dots */}
-      <div className="absolute bottom-6 sm:bottom-8 md:bottom-10 left-1/2 -translate-x-1/2 flex gap-2 sm:gap-2.5 z-10">
-        {messages.map((_, index) => (
-          <div key={index}
-            className={cn(
-              "h-2 sm:h-2.5 rounded-full transition-all duration-300",
-              index === currentCardIndex
-                ? "w-8 sm:w-10 md:w-12 bg-amber-300/95 shadow-lg shadow-amber-400/40"
-                : "w-2 sm:w-2.5 bg-white/45 hover:bg-white/65 cursor-pointer"
-            )}
-            onClick={() => {
-              if (index !== currentCardIndex && !isTransitioning) {
-                setSlideDirection(index > currentCardIndex ? 'down' : 'up');
-                setIsTransitioning(true);
-                setTimeout(() => {
-                  setCurrentCardIndex(index);
-                  setHasAnimatedIn(prev => new Set([...prev, index]));
-                  setIsTransitioning(false);
-                  setSlideDirection(null);
-                }, 500);
-              }
-            }}
-          />
-        ))}
       </div>
     </div>
   );

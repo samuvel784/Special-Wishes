@@ -1,124 +1,34 @@
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabaseClient";
 import { useEffect, useState, useRef } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth, useTokens } from "@/hooks";
 import { Heart, Sparkles, Gift, ArrowRight, Coins, LayoutDashboard, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import CreateGreetingForm from "@/components/CreateGreetingForm";
-import { mainOccasions, moreOccasions, Occasion } from "@/types/greeting";
-import type { User } from "@supabase/supabase-js";
-import { RealtimeChannel } from "@supabase/supabase-js";
+import { mainOccasions, moreOccasions, occasions, Occasion } from "@/types/greeting";
 
 const Index = () => {
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [userTokens, setUserTokens] = useState<number>(0);
+  const { user, logout } = useAuth();
+  const { tokens: userTokens } = useTokens(user?.id ?? null);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const profileChannelRef = useRef<RealtimeChannel | null>(null);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
 
-  // =========================
-  // FETCH USER TOKENS
-  // =========================
-  const fetchUserTokens = async (userId: string) => {
-    if (!userId) return;
-
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("tokens")
-      .eq("id", userId)
-      .maybeSingle();
-
-    if (error) {
-      console.error("Token fetch error:", error.message);
-      return;
-    }
-
-    if (!data) {
-      const { error: insertError } = await supabase
-        .from("profiles")
-        .insert({ id: userId, tokens: 0 });
-
-      if (insertError) {
-        console.error("Profile creation error:", insertError.message);
-        return;
-      }
-
-      setUserTokens(0);
-      return;
-    }
-
-    setUserTokens(data.tokens ?? 0);
-  };
-
-  // =========================
-  // AUTH + REALTIME TOKENS
-  // =========================
+  // Check for occasion parameter in URL
   useEffect(() => {
-    let isMounted = true;
-
-    const setupUser = async (currentUser: User | null) => {
-      if (!isMounted) return;
-
-      setUser(currentUser);
-
-      // Remove old channel if exists
-      if (profileChannelRef.current) {
-        await supabase.removeChannel(profileChannelRef.current);
-        profileChannelRef.current = null;
+    const occasionParam = searchParams.get('occasion');
+    if (occasionParam) {
+      const foundOccasion = occasions.find(o => o.id === occasionParam);
+      if (foundOccasion) {
+        setSelectedOccasion(foundOccasion);
+        // Clear the URL parameter after setting the occasion
+        navigate('/', { replace: true });
       }
-
-      if (!currentUser) {
-        setUserTokens(0);
-        return;
-      }
-
-      await fetchUserTokens(currentUser.id);
-
-      // Subscribe ONLY to this user's profile
-      const channel = supabase
-        .channel(`profile-${currentUser.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "profiles",
-            filter: `id=eq.${currentUser.id}`,
-          },
-          (payload) => {
-            if (payload?.new?.tokens !== undefined) {
-              setUserTokens(payload.new.tokens ?? 0);
-            }
-          }
-        )
-        .subscribe();
-
-      profileChannelRef.current = channel;
-    };
-
-    // Initial session check
-    supabase.auth.getSession().then(({ data }) => {
-      setupUser(data.session?.user ?? null);
-    });
-
-    // Auth state listener
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setupUser(session?.user ?? null);
-      }
-    );
-
-    return () => {
-      isMounted = false;
-      authListener.subscription.unsubscribe();
-      if (profileChannelRef.current) {
-        supabase.removeChannel(profileChannelRef.current);
-      }
-    };
-  }, []);
+    }
+  }, [searchParams, navigate]);
 
   // =========================
   // CLICK OUTSIDE MENU
@@ -134,28 +44,9 @@ const Index = () => {
     return () => document.removeEventListener("click", handleClickOutside);
   }, [open]);
 
-  // =========================
-  // LOGOUT FIXED
-  // =========================
-  const logout = async () => {
-    setOpen(false);
-
-    if (profileChannelRef.current) {
-      await supabase.removeChannel(profileChannelRef.current);
-      profileChannelRef.current = null;
-    }
-
-    await supabase.auth.signOut();
-
-    setUser(null);
-    setUserTokens(0);
-
-    navigate("/");
-  };
-
-  // =========================
-  // CREATE GREETING FLOW
-  // =========================
+   // =========================
+   // CREATE GREETING FLOW
+   // =========================
   if (selectedOccasion) {
     return (
       <CreateGreetingForm
@@ -418,7 +309,6 @@ const Index = () => {
       <footer className="bg-background border-t border-border px-4 py-10">
         <div className="max-w-5xl mx-auto">
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-            <a href="/" className="font-semibold text-primary hover:underline">Home</a>
            <a href="/about" className="font-semibold text-primary hover:underline">About</a>
            <a href="/contact" className="font-semibold text-primary hover:underline">Contact</a>
             <a href="/terms" className="font-semibold text-primary hover:underline">Terms & Conditions</a>

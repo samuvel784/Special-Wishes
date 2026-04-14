@@ -19,11 +19,6 @@ export const DiagnosticPage = () => {
       supabaseKey: !!supabaseKey && supabaseKey !== 'placeholder-key',
       envFileExists: !!supabaseUrl || !!supabaseKey,
     });
-
-    console.log('Environment Check:', {
-      supabaseUrl,
-      hasKey: !!supabaseKey,
-    });
   }, []);
 
   const allGood = checks.supabaseUrl && checks.supabaseKey;
