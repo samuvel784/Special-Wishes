@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import CinematicBackground from './CinematicBackground';
+import './romantic-letter-animation.css';
 
 interface ImageSlideshowProps {
   images: string[];
@@ -32,9 +33,33 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   // Image loading states
   const [imageLoaded, setImageLoaded] = useState<Record<number, boolean>>({});
   const [imageError, setImageError] = useState<Record<number, boolean>>({});
+  const [progressResetKey, setProgressResetKey] = useState(0);
 
   const touchStartX = useRef<number>(0);
   const touchEndX = useRef<number>(0);
+
+  // Preload images for faster display
+  const preloadImage = (src: string) => {
+    const img = new Image();
+    img.src = src;
+  };
+
+  // Preload adjacent images when index changes
+  useEffect(() => {
+    const preloadAdjacent = () => {
+      // Preload previous
+      if (currentIndex > 0) {
+        preloadImage(images[currentIndex - 1]);
+      }
+      // Preload next
+      if (currentIndex < images.length - 1) {
+        preloadImage(images[currentIndex + 1]);
+      }
+      // Preload current
+      preloadImage(images[currentIndex]);
+    };
+    preloadAdjacent();
+  }, [currentIndex, images]);
 
   const [shownPopups, setShownPopups] = useState<Set<number>>(new Set());
 
@@ -70,28 +95,13 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     }
   }, [currentIndex, shownPopups]);
 
-  useEffect(() => {
-    const next = images[currentIndex + 1];
-    if (next) {
-      const img = new Image();
-      img.src = next;
-    }
-  }, [currentIndex, images]);
-
-  // Preload next image
-  useEffect(() => {
-    const preloadNext = () => {
-      const nextIndex = currentIndexRef.current + 1;
-      if (nextIndex < images.length) {
-        const img = new Image();
-        img.src = images[nextIndex];
-      }
-    };
-    preloadNext();
-  }, [images]);
-
   // ── FIX: Progress-based auto-advance with loading bar dots ──────────────────
+  // Timer resets when progressResetKey changes (on navigation)
   useEffect(() => {
+    // Reset progress immediately
+    progressRef.current = 0;
+    setCurrentProgress(0);
+
     const TOTAL_DURATION = 5000;
     const TICK_INTERVAL = 50;
     const ticksPerCycle = TOTAL_DURATION / TICK_INTERVAL;
@@ -130,22 +140,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     }, TICK_INTERVAL);
 
     return () => clearInterval(progressInterval);
-  }, [images.length, onComplete]);
-  // ───────────────────────────────────────────────────────────────────────────
-
-  // ── Keyboard navigation for accessibility ──────────────────────────────────
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') {
-        handlePrevious();
-      } else if (e.key === 'ArrowRight') {
-        handleNext();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handlePrevious, handleNext]);
+  }, [images.length, onComplete, progressResetKey]);
   // ───────────────────────────────────────────────────────────────────────────
 
   // ── FIX: called when the <img> element finishes loading ────────────────────
@@ -181,6 +176,9 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
       setSwipeDirection(null);
       setTimeout(() => setIsFadingIn(false), 800);
     }, 400);
+    
+    // Reset progress timer to start fresh
+    setProgressResetKey(prev => prev + 1);
   }, [currentIndex]);
 
   const handleNext = useCallback(() => {
@@ -201,7 +199,25 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
       setSwipeDirection(null);
       setTimeout(() => setIsFadingIn(false), 800);
     }, 400);
+
+    // Reset progress timer to start fresh
+    setProgressResetKey(prev => prev + 1);
   }, [currentIndex, images.length, onComplete]);
+
+  // ── Keyboard navigation for accessibility ──────────────────────────────────
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        handlePrevious();
+      } else if (e.key === 'ArrowRight') {
+        handleNext();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handlePrevious, handleNext]);
+  // ───────────────────────────────────────────────────────────────────────────
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
@@ -235,8 +251,9 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     : 'w-[98vw] sm:w-[92vw] md:w-[85vw] lg:w-[70vw]';   // wide for landscape / square
 
   // Inline aspect-ratio keeps the frame exactly proportional to the image
+  // Default to 16:9 until image loads to prevent white page
   const containerStyle: React.CSSProperties = {
-    ...(imageAspectRatio ? { aspectRatio: String(imageAspectRatio) } : {}),
+    aspectRatio: imageAspectRatio ? String(imageAspectRatio) : '16/9',
     boxShadow:
       '0 25px 60px -15px hsl(0 0% 0% / 0.4), 0 10px 30px -10px hsl(0 0% 0% / 0.25)',
   };
@@ -361,7 +378,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
               "w-full h-full object-cover block",
               !imageLoaded[displayedIndex] && "hidden"
             )}
-            loading="lazy"
+            loading="eager"
           />
         )}
         {/* ─────────────────────────────────────────────────────────────────── */}
