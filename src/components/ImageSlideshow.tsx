@@ -102,7 +102,7 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     progressRef.current = 0;
     setCurrentProgress(0);
 
-    const TOTAL_DURATION = 5000;
+    const TOTAL_DURATION = 6000;
     const TICK_INTERVAL = 50;
     const ticksPerCycle = TOTAL_DURATION / TICK_INTERVAL;
     let tickCount = 0;

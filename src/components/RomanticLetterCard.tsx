@@ -397,26 +397,37 @@ const RomanticLetterCard = ({
             <div className="flex-1 sm:flex-none sm:w-[140px]" />
           )}
 
-          <Button onClick={handleNext}
-            className={cn(
-              "flex-1 sm:flex-none px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6",
-              "text-sm sm:text-base md:text-lg rounded-full font-semibold",
-              "bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400",
-              "text-amber-900 shadow-xl shadow-amber-400/40 transition-all duration-300",
-              "hover:scale-105 active:scale-95 relative overflow-hidden group"
-            )}
-            disabled={isTransitioning}
-            aria-label="Next message">
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/45 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-            <span className="relative z-10 flex items-center">
-              {isLastCard ? 'Continue' : 'Next'}
-              {isLastCard ? (
-                <ChevronRight className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 ml-2" />
-              ) : (
-                <ChevronDown className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 ml-2" />
+          {/* Show Next button only when animation is complete */}
+          {!isAnimating ? (
+            <Button onClick={handleNext}
+              className={cn(
+                "flex-1 sm:flex-none px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6",
+                "text-sm sm:text-base md:text-lg rounded-full font-semibold",
+                "bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400",
+                "text-amber-900 shadow-xl shadow-amber-400/40 transition-all duration-300",
+                "hover:scale-105 active:scale-95 relative overflow-hidden group animate-fade-in"
               )}
-            </span>
-          </Button>
+              disabled={isTransitioning}
+              aria-label="Next message">
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/45 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
+              <span className="relative z-10 flex items-center">
+                {isLastCard ? 'Continue' : 'Next'}
+                {isLastCard ? (
+                  <ChevronRight className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 ml-2" />
+                ) : (
+                  <ChevronDown className="w-4 sm:w-5 md:w-6 h-4 sm:h-5 md:h-6 ml-2" />
+                )}
+              </span>
+            </Button>
+          ) : (
+            /* Show typing indicator while animating */
+            <div className="flex-1 sm:flex-none px-8 sm:px-10 md:px-12 py-4 sm:py-5 md:py-6 flex items-center justify-center">
+              <div className="flex items-center gap-2 text-amber-200/70">
+                <span className="text-lg">✨</span>
+                <span className="text-sm sm:text-base animate-pulse">Reading...</span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
