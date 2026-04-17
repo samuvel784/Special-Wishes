@@ -37,7 +37,7 @@ export default function ThankYouPage() {
       </div>
 
       <div className="thankyou-card">
-        <h1 className="thankyou-title">𝓣𝓱𝓪𝓷𝓴𝓨𝓸𝓾❤️</h1>
+        <h1 className="thankyou-title">𝓓𝓮𝓪𝓻❤️</h1>
         <p className="thankyou-sub">
           In every universe, I have never failed to love you.💕
         </p>
