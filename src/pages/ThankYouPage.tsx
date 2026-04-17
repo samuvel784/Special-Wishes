@@ -44,7 +44,7 @@ export default function ThankYouPage() {
 
         {/* Replay Button */}
         <Link to="/" className="replay-btn">
-          Replay💗❤️
+          Reply💗❤️
         </Link>
       </div>
 
