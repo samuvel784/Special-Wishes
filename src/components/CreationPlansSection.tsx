@@ -49,7 +49,13 @@ function savingsPercent(plans: DbPlan[], plan: DbPlan): number | null {
   return Math.round((1 - planPerDay / monthlyPerDay) * 100);
 }
 
+/** "1 day" but "7 days". */
+function unit(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
 function badgeFor(plans: DbPlan[], plan: DbPlan): string {
+  if (plan.duration_days <= 1) return '1-DAY PASS';
   if (plan.duration_days < 30) return 'FLEXIBLE';
   const saved = savingsPercent(plans, plan);
   const longest = plans.every((p) => p.duration_days <= plan.duration_days);
@@ -83,13 +89,13 @@ export function CreationPlansSection({ onBuy, loadingId }: { onBuy: (planId: str
       <p className="mb-7 text-center text-sm text-white/70">
         A daily allowance for regular senders. Pay once, no auto-renewal, and any tokens you already own stay yours.
       </p>
-      <div className="grid items-start gap-7 sm:grid-cols-2">
+      <div className="grid items-start gap-7 sm:grid-cols-2 lg:grid-cols-3">
         {plans.map((p, i) => {
           const c = ACCENTS[i % ACCENTS.length];
           const popular = p.duration_days === 30;
           const perThirty = p.duration_days <= 30
-            ? `${p.monthly_creations} greetings in ${p.duration_days} days`
-            : `${p.monthly_creations} greetings per 30 days`;
+            ? `${unit(p.monthly_creations, 'greeting')} in ${unit(p.duration_days, 'day')}`
+            : `${unit(p.monthly_creations, 'greeting')} per 30 days`;
           return (
             <article
               key={p.id}
@@ -126,7 +132,7 @@ export function CreationPlansSection({ onBuy, loadingId }: { onBuy: (planId: str
                   </span>
                 </div>
                 <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.78rem', marginBottom: '24px', letterSpacing: '.04em' }}>
-                  for {p.duration_days} days · one-time payment
+                  for {unit(p.duration_days, 'day')} · one-time payment
                 </p>
 
                 <div className="prem-divider" />
@@ -135,7 +141,7 @@ export function CreationPlansSection({ onBuy, loadingId }: { onBuy: (planId: str
                   <CalendarDays style={{ width: 26, height: 26, color: c.accent, flexShrink: 0 }} />
                   <div>
                     <div style={{ color: '#fff', fontWeight: 800, fontSize: '1.25rem', lineHeight: 1 }}>
-                      {p.duration_days} days
+                      {unit(p.duration_days, 'day')}
                     </div>
                     <div style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.75rem', marginTop: '3px' }}>
                       Active immediately after payment · no auto-renewal
@@ -145,9 +151,9 @@ export function CreationPlansSection({ onBuy, loadingId }: { onBuy: (planId: str
 
                 <ul style={{ listStyle: 'none', margin: '0 0 26px', padding: 0, display: 'flex', flexDirection: 'column', gap: '11px' }}>
                   {[
-                    `Up to ${p.daily_creations} greetings per day`,
+                    `Up to ${unit(p.daily_creations, 'greeting')} per day`,
                     `Up to ${perThirty}`,
-                    p.ad_free_days > 0 ? `${p.ad_free_days} days completely ad-free` : 'Ads shown as usual',
+                    p.ad_free_days > 0 ? `${unit(p.ad_free_days, 'day')} completely ad-free` : 'Ads shown as usual',
                     'Existing tokens keep working',
                   ].map((f) => (
                     <li key={f} style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>

@@ -9,6 +9,7 @@
 insert into public.plans
   (slug, name, description, price_inr, duration_days, daily_creations, monthly_creations, ad_free_days, is_active)
 values
+  ('day-pass',  '1-Day Pass','Try it with a single greeting',      10.00,   1,   1,  1,   1,   true),
   ('weekly',    'Weekly',    'Perfect for one celebration this week', 59.00,   7,   3,  21,  7,   true),
   ('monthly',   'Monthly',   'Best for regular senders',              199.00,  30,  5,  100, 30,  true),
   ('quarterly', 'Quarterly', 'Save more across the whole season',     499.00,  90,  8,  250, 90,  true),
