@@ -1,15 +1,67 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabaseClient';
-import { Button } from '@/components/ui/button';
+import { CalendarDays, Check } from 'lucide-react';
 
 interface DbPlan {
-  id: string; name: string; description: string | null; price_inr: number;
+  id: string; slug: string; name: string; description: string | null; price_inr: number;
   duration_days: number; daily_creations: number; monthly_creations: number; ad_free_days: number;
 }
 
+/** Card accents, assigned in price order so the grid always looks the same. */
+const ACCENTS = [
+  {
+    accent: '#f43f5e',
+    accentSoft: 'rgba(244,63,94,0.12)',
+    shadow: 'rgba(244,63,94,0.35)',
+    gradient: 'linear-gradient(135deg, #e11d48, #fb7185)',
+    bar: 'linear-gradient(90deg, #e11d48, #f43f5e, #fb7185)',
+  },
+  {
+    accent: '#a855f7',
+    accentSoft: 'rgba(168,85,247,0.12)',
+    shadow: 'rgba(168,85,247,0.4)',
+    gradient: 'linear-gradient(135deg, #7c3aed, #a855f7)',
+    bar: 'linear-gradient(90deg, #7c3aed, #a855f7, #c084fc)',
+  },
+  {
+    accent: '#0ea5e9',
+    accentSoft: 'rgba(14,165,233,0.12)',
+    shadow: 'rgba(14,165,233,0.35)',
+    gradient: 'linear-gradient(135deg, #0284c7, #38bdf8)',
+    bar: 'linear-gradient(90deg, #0284c7, #0ea5e9, #38bdf8)',
+  },
+  {
+    accent: '#f59e0b',
+    accentSoft: 'rgba(245,158,11,0.14)',
+    shadow: 'rgba(245,158,11,0.35)',
+    gradient: 'linear-gradient(135deg, #d97706, #fbbf24)',
+    bar: 'linear-gradient(90deg, #d97706, #f59e0b, #fbbf24)',
+  },
+];
+
+/** Percentage saved versus the 30-day plan, per day. Only meaningful for longer plans. */
+function savingsPercent(plans: DbPlan[], plan: DbPlan): number | null {
+  const monthly = plans.find((p) => p.duration_days === 30);
+  if (!monthly || plan.duration_days < 30) return null;
+  const monthlyPerDay = Number(monthly.price_inr) / monthly.duration_days;
+  const planPerDay = Number(plan.price_inr) / plan.duration_days;
+  if (!monthlyPerDay || planPerDay >= monthlyPerDay) return null;
+  return Math.round((1 - planPerDay / monthlyPerDay) * 100);
+}
+
+function badgeFor(plans: DbPlan[], plan: DbPlan): string {
+  if (plan.duration_days < 30) return 'FLEXIBLE';
+  const saved = savingsPercent(plans, plan);
+  const longest = plans.every((p) => p.duration_days <= plan.duration_days);
+  if (longest && plan.duration_days > 30) return saved ? `BEST VALUE · SAVE ${saved}%` : 'BEST VALUE';
+  if (saved) return `SAVE ${saved}%`;
+  return 'BEST FOR MOST';
+}
+
 /**
- * Creation plans, straight from the database: nothing is hard-coded or invented. Only plans the owner has
- * fully configured AND switched on are visible (RLS), so with no active plan this renders nothing at all.
+ * Creation plans, straight from the database: nothing is hard-coded or invented. Only plans the
+ * owner has fully configured AND switched on are visible (RLS), so with no active plan this renders
+ * nothing at all. The cards deliberately share the same structure as the token packs on /premium.
  */
 export function CreationPlansSection({ onBuy, loadingId }: { onBuy: (planId: string) => void; loadingId: string | null }) {
   const [plans, setPlans] = useState<DbPlan[]>([]);
@@ -17,36 +69,120 @@ export function CreationPlansSection({ onBuy, loadingId }: { onBuy: (planId: str
   useEffect(() => {
     let live = true;
     supabase.from('plans')
-      .select('id,name,description,price_inr,duration_days,daily_creations,monthly_creations,ad_free_days')
+      .select('id,slug,name,description,price_inr,duration_days,daily_creations,monthly_creations,ad_free_days')
       .order('price_inr', { ascending: true })
       .then(({ data, error }) => { if (live && !error && data) setPlans(data as DbPlan[]); });
     return () => { live = false; };
   }, []);
 
   if (plans.length === 0) return null;
+
   return (
-    <section aria-labelledby="creation-plans-heading" className="mx-auto mb-10 max-w-5xl px-4" data-testid="creation-plans">
+    <section aria-labelledby="creation-plans-heading" className="mx-auto mb-12 max-w-4xl px-1" data-testid="creation-plans">
       <h2 id="creation-plans-heading" className="mb-1 text-center font-display text-2xl font-bold text-white">Creation Plans</h2>
-      <p className="mb-6 text-center text-sm text-white/70">
-        More creations every day and every month. Tokens you have already bought keep working, and plans never convert or expire them.
+      <p className="mb-7 text-center text-sm text-white/70">
+        A daily allowance for regular senders. Pay once, no auto-renewal, and any tokens you already own stay yours.
       </p>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {plans.map((p) => (
-          <article key={p.id} className="flex flex-col rounded-2xl border border-white/15 bg-white/10 p-5 text-white backdrop-blur transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transform-none" data-plan-card={p.id}>
-            <h3 className="font-display text-xl font-semibold">{p.name}</h3>
-            {p.description && <p className="mt-1 text-sm text-white/75">{p.description}</p>}
-            <p className="mt-4 text-3xl font-bold">₹{Number(p.price_inr).toString()}<span className="ml-1 text-sm font-normal text-white/70">for {p.duration_days} days</span></p>
-            <ul className="mt-4 space-y-1.5 text-sm text-white/90">
-              <li>Up to {p.daily_creations} greetings per day</li>
-              <li>Up to {p.monthly_creations} greetings per 30-day period</li>
-              {p.ad_free_days > 0 && <li>{p.ad_free_days} days ad-free</li>}
-              <li>Does not renew automatically</li>
-            </ul>
-            <Button type="button" variant="gradient" className="mt-5 w-full" disabled={loadingId !== null} onClick={() => onBuy(p.id)}>
-              {loadingId === p.id ? 'Starting checkout…' : `Buy ${p.name}`}
-            </Button>
-          </article>
-        ))}
+      <div className="grid items-start gap-7 sm:grid-cols-2">
+        {plans.map((p, i) => {
+          const c = ACCENTS[i % ACCENTS.length];
+          const popular = p.duration_days === 30;
+          const perThirty = p.duration_days <= 30
+            ? `${p.monthly_creations} greetings in ${p.duration_days} days`
+            : `${p.monthly_creations} greetings per 30 days`;
+          return (
+            <article
+              key={p.id}
+              className={`prem-card${popular ? ' popular' : ''}`}
+              style={{ '--card-accent': c.accent, '--card-shadow': c.shadow } as React.CSSProperties}
+              data-plan-card={p.id}
+            >
+              <div className="shimmer-layer" />
+              <div className="accent-bar" style={{ background: c.bar }} />
+              {popular && (
+                <div className="popular-badge">MOST POPULAR</div>
+              )}
+              {!popular && <div className="corner-badge">{badgeFor(plans, p)}</div>}
+
+              <div style={{ padding: popular ? '52px 28px 28px' : '32px 28px 28px' }}>
+                <h3 style={{
+                  fontFamily: "'DM Serif Display', serif",
+                  color: '#fff',
+                  fontSize: '1.45rem',
+                  fontWeight: 400,
+                  margin: '0 0 6px',
+                }}>
+                  {p.name}
+                </h3>
+                {p.description && (
+                  <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.85rem', margin: '0 0 22px' }}>
+                    {p.description}
+                  </p>
+                )}
+
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', marginBottom: '6px' }}>
+                  <span style={{ fontFamily: "'DM Serif Display',serif", fontSize: '3.6rem', color: '#fff', lineHeight: 1 }}>
+                    ₹{Number(p.price_inr).toString()}
+                  </span>
+                </div>
+                <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.78rem', marginBottom: '24px', letterSpacing: '.04em' }}>
+                  for {p.duration_days} days · one-time payment
+                </p>
+
+                <div className="prem-divider" />
+
+                <div className="token-pill">
+                  <CalendarDays style={{ width: 26, height: 26, color: c.accent, flexShrink: 0 }} />
+                  <div>
+                    <div style={{ color: '#fff', fontWeight: 800, fontSize: '1.25rem', lineHeight: 1 }}>
+                      {p.duration_days} days
+                    </div>
+                    <div style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.75rem', marginTop: '3px' }}>
+                      Active immediately after payment · no auto-renewal
+                    </div>
+                  </div>
+                </div>
+
+                <ul style={{ listStyle: 'none', margin: '0 0 26px', padding: 0, display: 'flex', flexDirection: 'column', gap: '11px' }}>
+                  {[
+                    `Up to ${p.daily_creations} greetings per day`,
+                    `Up to ${perThirty}`,
+                    p.ad_free_days > 0 ? `${p.ad_free_days} days completely ad-free` : 'Ads shown as usual',
+                    'Existing tokens keep working',
+                  ].map((f) => (
+                    <li key={f} style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
+                      <div className="check-dot" style={{ background: c.accentSoft, border: `1px solid ${c.accent}40` }}>
+                        <Check style={{ width: 11, height: 11, color: c.accent }} />
+                      </div>
+                      <span style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.88rem', lineHeight: 1.4 }}>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  className="buy-btn"
+                  onClick={() => onBuy(p.id)}
+                  disabled={loadingId !== null}
+                  style={{ background: c.gradient, boxShadow: `0 8px 28px ${c.shadow}` }}
+                >
+                  <div className="btn-shimmer" />
+                  <span style={{ position: 'relative', zIndex: 1 }}>
+                    {loadingId === p.id
+                      ? <><span className="loader" />Processing...</>
+                      : `Buy ${p.name} · ₹${Number(p.price_inr).toString()}`}
+                  </span>
+                </button>
+
+                <p style={{
+                  textAlign: 'center', color: 'rgba(255,255,255,0.78)',
+                  fontSize: '.72rem', marginTop: '12px', lineHeight: 1.5,
+                }}>
+                  Secure payment via Cashfree · Plan activated instantly
+                </p>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

@@ -32,8 +32,8 @@ const Premium = () => {
 
   useEffect(() => {
     applyPageMeta({
-      title: "Token Packs",
-      description: "Buy a one-time token top-up for Special Wishes. Each animated greeting costs 100 tokens, and purchased tokens never expire.",
+      title: "Plans & Pricing",
+      description: "Choose a creation plan for a daily allowance, or buy a one-time token top-up. Each animated greeting costs 100 tokens, and purchased tokens never expire.",
     });
   }, []);
 
@@ -383,7 +383,7 @@ const Premium = () => {
         /* Popular badge */
         .popular-badge {
           position: absolute;
-          top: -14px;
+          top: 14px;
           left: 50%;
           transform: translateX(-50%);
           white-space: nowrap;
@@ -504,7 +504,7 @@ const Premium = () => {
                 backgroundClip: 'text',
                 fontStyle: 'italic',
               }}>
-                Token Plan
+                Plan
               </span>
             </h1>
 
@@ -512,13 +512,13 @@ const Premium = () => {
             <p style={{
               color: 'rgba(255,255,255,0.78)',
               fontSize: '1rem',
-              maxWidth: '480px',
+              maxWidth: '520px',
               margin: '0 auto',
               lineHeight: 1.7,
             }}>
-              Each greeting creation costs{' '}
-              <span style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 600 }}>100 tokens</span>.
-              {' '}Unlock cinematic animations, music, and 2D effects for your loved ones.
+              Pick a creation plan for a daily allowance, or a one-time token top-up.
+              Every greeting costs{' '}
+              <span style={{ color: 'rgba(255,255,255,0.8)', fontWeight: 600 }}>100 tokens</span>, and tokens never expire.
             </p>
 
             {/* Thin divider */}
@@ -530,6 +530,22 @@ const Premium = () => {
           </div>
 
           <CreationPlansSection onBuy={(id) => handleActivatePlan(0, id, id)} loadingId={loading} />
+
+          {/* ── Token top-ups heading ───────────────────────────────── */}
+          <div style={{ textAlign: 'center', margin: '8px 0 28px' }}>
+            <h2 style={{
+              fontFamily: "'DM Serif Display', serif",
+              color: '#fff',
+              fontSize: '1.7rem',
+              fontWeight: 400,
+              margin: '0 0 6px',
+            }}>
+              Token Top-ups
+            </h2>
+            <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.9rem', margin: 0 }}>
+              Prefer pay-as-you-go? Buy tokens once — they never expire and work with every plan.
+            </p>
+          </div>
 
           {/* ── Cards grid ──────────────────────────────────────────── */}
           <div style={{
@@ -564,10 +580,10 @@ const Premium = () => {
                 )}
 
                 {/* Corner badge */}
-                <div className="corner-badge">{plan.badge}</div>
+                {!plan.isPopular && <div className="corner-badge">{plan.badge}</div>}
 
                 {/* ── Card body ──────────────────────────────────────── */}
-                <div style={{ padding: '32px 28px 28px' }}>
+                <div style={{ padding: plan.isPopular ? '52px 28px 28px' : '32px 28px 28px' }}>
 
                   {/* Plan name */}
                   <h3 style={{
