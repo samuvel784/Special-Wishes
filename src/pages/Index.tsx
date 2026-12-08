@@ -1,14 +1,18 @@
+import { REPLY_CODE_RE } from "@/lib/replyApi";
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useAuth, useTokens } from "@/hooks";
-import { Heart, Sparkles, Gift, ArrowRight, Coins, LayoutDashboard, Mail } from "lucide-react";
+import { Heart, Sparkles, Gift, ArrowRight, Coins, LayoutDashboard, Mail, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import CreateGreetingForm from "@/components/CreateGreetingForm";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { mainOccasions, moreOccasions, occasions, Occasion } from "@/types/greeting";
+import { applyPageMeta } from "@/lib/pageMeta";
 
 const Index = () => {
   const [selectedOccasion, setSelectedOccasion] = useState<Occasion | null>(null);
+  const [replyTo, setReplyTo] = useState<{ code: string } | null>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -17,6 +21,11 @@ const Index = () => {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
 
+  // Restore the site-wide title/description when coming back from a greeting page.
+  useEffect(() => {
+    applyPageMeta();
+  }, []);
+
   // Check for occasion parameter in URL
   useEffect(() => {
     const occasionParam = searchParams.get('occasion');
@@ -24,6 +33,8 @@ const Index = () => {
       const foundOccasion = occasions.find(o => o.id === occasionParam);
       if (foundOccasion) {
         setSelectedOccasion(foundOccasion);
+        const replyParam = searchParams.get('reply');
+        setReplyTo(replyParam && REPLY_CODE_RE.test(replyParam) ? { code: replyParam } : null);
         // Clear the URL parameter after setting the occasion
         navigate('/', { replace: true });
       }
@@ -51,7 +62,8 @@ const Index = () => {
     return (
       <CreateGreetingForm
         occasion={selectedOccasion}
-        onBack={() => setSelectedOccasion(null)}
+        replyTo={replyTo ?? undefined}
+        onBack={() => { setSelectedOccasion(null); setReplyTo(null); }}
       />
     );
   }
@@ -68,7 +80,7 @@ const Index = () => {
       </div>
 
       {/* Glass Morphism Navbar */}
-      <div className="fixed top-0 left-0 right-0 z-50 bg-white/70 backdrop-blur-xl border-b border-white/20 shadow-sm">
+      <div className="fixed top-0 left-0 right-0 z-50 bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl border-b border-white/20 dark:border-white/10 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo */}
@@ -92,6 +104,20 @@ const Index = () => {
               <div className="hidden md:flex items-center gap-1">
                 <Button
                   variant="ghost"
+                  onClick={() => navigate("/ready-to-share")}
+                  className="text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-primary/10"
+                >
+                  Ready to Share
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => navigate("/animations")}
+                  className="text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-primary/10"
+                >
+                  Animations
+                </Button>
+                <Button
+                  variant="ghost"
                   onClick={() => navigate("/about")}
                   className="text-sm font-medium text-foreground/80 hover:text-foreground hover:bg-primary/10"
                 >
@@ -106,6 +132,29 @@ const Index = () => {
                 </Button>
               </div>
 
+              {/* Mobile: the text links above are hidden, so keep the library and gallery one tap away */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden text-foreground/80"
+                onClick={() => navigate("/ready-to-share")}
+                aria-label="Ready to Share greetings"
+              >
+                <Gift className="w-4 h-4" aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="md:hidden gap-1.5 text-foreground/80"
+                onClick={() => navigate("/animations")}
+                aria-label="Animation Gallery"
+              >
+                <Wand2 className="w-4 h-4" aria-hidden="true" />
+                <span className="text-sm">Animations</span>
+              </Button>
+
+              <ThemeToggle />
+
               {!user ? (
                 <button
                   onClick={() => navigate("/google-auth")}
@@ -117,10 +166,10 @@ const Index = () => {
                 <div className="flex items-center gap-2">
                   <div 
                     onClick={() => navigate("/premium")}
-                    className="flex items-center gap-2 bg-amber-50/80 backdrop-blur-sm border border-amber-200/50 px-3 py-1.5 rounded-full cursor-pointer hover:bg-amber-100/50 transition-colors"
+                    className="flex items-center gap-2 bg-amber-50/80 dark:bg-amber-400/10 backdrop-blur-sm border border-amber-200/50 dark:border-amber-400/20 px-3 py-1.5 rounded-full cursor-pointer hover:bg-amber-100/50 dark:hover:bg-amber-400/20 transition-colors"
                   >
                     <Coins className="w-4 h-4 text-amber-500" fill="currentColor" />
-                    <span className="text-sm font-semibold text-amber-700">{userTokens}</span>
+                    <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">{userTokens}</span>
                   </div>
 
                   <div className="relative" ref={menuRef}>
@@ -133,25 +182,37 @@ const Index = () => {
                     />
 
                     {open && (
-                      <div className="absolute right-0 mt-3 w-56 bg-white/90 backdrop-blur-xl rounded-xl shadow-xl border border-gray-100/50 overflow-hidden animate-in fade-in zoom-in duration-200">
-                        <div className="px-4 py-3 border-b border-gray-100/50 bg-gray-50/50">
+                      <div className="absolute right-0 mt-3 w-56 bg-white/90 dark:bg-slate-900/95 backdrop-blur-xl rounded-xl shadow-xl border border-gray-100/50 dark:border-white/10 overflow-hidden animate-in fade-in zoom-in duration-200">
+                        <div className="px-4 py-3 border-b border-gray-100/50 dark:border-white/10 bg-gray-50/50 dark:bg-white/5">
                           <p className="text-sm font-semibold text-foreground">{user.user_metadata?.name || "User"}</p>
                           <p className="text-xs text-muted-foreground truncate">{user.email}</p>
                         </div>
                         <div className="py-1">
                           <button
                             onClick={() => { navigate("/dashboard"); setOpen(false); }}
-                            className="w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-rose-50 text-left flex items-center gap-3"
+                            className="w-full px-4 py-2.5 text-sm text-foreground hover:bg-rose-50 dark:hover:bg-white/5 text-left flex items-center gap-3"
                           >
                             <LayoutDashboard className="w-4 h-4 text-rose-500" /> Dashboard
                           </button>
                           <button
+                            onClick={() => { navigate("/animations"); setOpen(false); }}
+                            className="w-full px-4 py-2.5 text-sm text-foreground hover:bg-rose-50 dark:hover:bg-white/5 text-left flex items-center gap-3"
+                          >
+                            <Wand2 className="w-4 h-4 text-rose-500" /> Animation Gallery
+                          </button>
+                          <button
+                            onClick={() => { navigate("/ready-to-share"); setOpen(false); }}
+                            className="w-full px-4 py-2.5 text-sm text-foreground hover:bg-rose-50 dark:hover:bg-white/5 text-left flex items-center gap-3"
+                          >
+                            <Gift className="w-4 h-4 text-rose-500" /> Ready to Share
+                          </button>
+                          <button
                             onClick={() => { navigate("/premium"); setOpen(false); }}
-                            className="w-full px-4 py-2.5 text-sm text-gray-700 hover:bg-rose-50 text-left flex items-center gap-3"
+                            className="w-full px-4 py-2.5 text-sm text-foreground hover:bg-rose-50 dark:hover:bg-white/5 text-left flex items-center gap-3"
                           >
                             <Sparkles className="w-4 h-4 text-rose-500" /> Buy Tokens
                           </button>
-                          <div className="border-t border-gray-100 my-1" />
+                          <div className="border-t border-gray-100 dark:border-white/10 my-1" />
                           <button
                             onClick={logout}
                             className="w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 text-left flex items-center gap-3"
@@ -211,13 +272,13 @@ const Index = () => {
       {/*Notification popup for unauthenticated users when they try to create a greeting*/}
       {showAuthPopup && (
   <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-    <div className="bg-white rounded-2xl shadow-2xl p-8 w-[90%] max-w-sm text-center">
+    <div className="bg-card text-card-foreground rounded-2xl shadow-2xl p-8 w-[90%] max-w-sm text-center border border-border">
       
-      <h2 className="text-xl font-bold mb-3 text-gray-800">
+      <h2 className="text-xl font-bold mb-3 text-foreground">
         Sign Up Required
       </h2>
 
-      <p className="text-sm text-gray-600 mb-6">
+      <p className="text-sm text-muted-foreground mb-6">
         Please sign up to create greetings.
       </p>
 
@@ -234,7 +295,7 @@ const Index = () => {
 
         <button
           onClick={() => setShowAuthPopup(false)}
-          className="text-sm text-gray-500 hover:underline"
+          className="text-sm text-muted-foreground hover:underline"
         >
           Cancel
         </button>
@@ -267,7 +328,7 @@ const Index = () => {
       {/* More Button Card */}
       <button
         onClick={() => navigate("/more")}
-        className="group relative flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl border-2 border-dashed border-primary/30 bg-white/50 hover:bg-primary/5 hover:border-primary transition-all duration-300 min-h-[160px] sm:min-h-[180px]"
+        className="group relative flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl border-2 border-dashed border-primary/30 bg-white/50 dark:bg-white/5 hover:bg-primary/5 dark:hover:bg-primary/10 hover:border-primary transition-all duration-300 min-h-[160px] sm:min-h-[180px] card-hover"
       >
         <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-primary to-coral flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
           <Sparkles className="w-6 h-6 sm:w-7 sm:h-7 text-white" />
@@ -293,7 +354,7 @@ const Index = () => {
                 { icon: '🖼️', title: 'Ken Burns Slideshow', description: 'Cinematic photo transitions with zoom' },
                 { icon: '💌', title: 'Animated Letters', description: 'Messages that slide and glow beautifully' }
               ].map((feature, index) => (
-                <div key={index} className="text-center group animate-fade-up" style={{ animationDelay: `${index * 100}ms` }}>
+                <div key={index} className="text-center group animate-fade-up" style={{ animationDelay: `${Math.min(index, 3) * 100}ms` }}>
                   <div className="text-3xl sm:text-4xl md:text-5xl mb-2 sm:mb-4 group-hover:scale-125 transition-transform duration-300 group-hover:animate-float">{feature.icon}</div>
                   <h3 className="text-sm sm:text-base md:text-lg font-display font-semibold text-foreground mb-1 sm:mb-2">{feature.title}</h3>
                   <p className="text-muted-foreground text-xs sm:text-sm hidden sm:block">{feature.description}</p>
@@ -309,12 +370,13 @@ const Index = () => {
       <footer className="bg-background border-t border-border px-4 py-10">
         <div className="max-w-5xl mx-auto">
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-           <a href="/about" className="font-semibold text-primary hover:underline">About</a>
-           <a href="/contact" className="font-semibold text-primary hover:underline">Contact</a>
-            <a href="/terms" className="font-semibold text-primary hover:underline">Terms & Conditions</a>
-            <a href="/privacy" className="font-semibold text-primary hover:underline">Privacy Policy</a>
-            <a href="/information" className="font-semibold text-primary hover:underline">Information</a>
-            <a href="/premium" className="font-semibold text-primary hover:underline">Premium Plan</a>
+           <Link to="/about" className="font-semibold text-primary hover:underline">About</Link>
+           <Link to="/ready-to-share" className="font-semibold text-primary hover:underline">Ready to Share</Link>
+           <Link to="/contact" className="font-semibold text-primary hover:underline">Contact</Link>
+            <Link to="/terms" className="font-semibold text-primary hover:underline">Terms & Conditions</Link>
+            <Link to="/privacy" className="font-semibold text-primary hover:underline">Privacy Policy</Link>
+            <Link to="/information" className="font-semibold text-primary hover:underline">Information</Link>
+            <Link to="/premium" className="font-semibold text-primary hover:underline">Premium Plan</Link>
           </div>
           <div className="my-6 border-t border-border" />
           <div className="text-center">

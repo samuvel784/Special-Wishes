@@ -1,301 +1,32 @@
 import { useEffect, useState, useCallback } from "react";
+import { GREETING_OWNER_COLUMNS } from "@/lib/greetingApi";
 import { useNavigate } from "react-router-dom";
-import { 
-  Search, Plus, Eye, Pencil, Trash2, Copy, ExternalLink,
-  Gift, Calendar, Clock, TrendingUp, ChevronLeft, ChevronRight,
-  MoreVertical, Check, X, Loader2, Home, Sparkles, LogOut, User,
-  Share2, Copy as CopyIcon, User as ProfileIcon
-} from "lucide-react";
-import { format } from "date-fns";
+import { Search, Plus, Gift, Calendar, TrendingUp, ChevronLeft, Check, X, Loader2, Home } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { 
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, 
-  DropdownMenuTrigger
-} from "@/components/ui/dropdown-menu";
-import { 
-  Dialog, DialogContent, DialogDescription, 
-  DialogFooter, DialogHeader, DialogTitle 
-} from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabaseClient";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { occasions } from "@/types/greeting";
-import { cn } from "@/lib/utils";
+
 import ShareModal from "@/components/ShareModal";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { copyText } from "@/lib/clipboard";
 
-type FilterType = "all" | "active" | "expired";
-type SortType = "newest" | "oldest";
-
-interface Greeting {
-  id: string;
-  short_code: string;
-  occasion: string;
-  title: string;
-  recipient_name: string;
-  sender_name: string;
-  messages: string[] | null;
-  images: string[] | null;
-  music_url: string | null;
-  password: string | null;
-  expires_at: string | null;
-  created_at: string;
-  updated_at: string;
-  user_id: string | null;
-  views_count: number;
-  last_viewed_at: string | null;
-  is_active: boolean;
-  share_link: string | null;
-}
-
-interface Stats {
-  total: number;
-  active: number;
-  expired: number;
-  views: number;
-}
-
-const ITEMS_PER_PAGE = 10;
-
-// NavItem Component
-function NavItem({ 
-  icon, 
-  label, 
-  active = false, 
-  onClick 
-}: { 
-  icon: React.ReactNode; 
-  label: string; 
-  active?: boolean; 
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200",
-        active 
-          ? "bg-gradient-to-r from-primary/10 to-coral/10 text-primary border border-primary/20" 
-          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-      )}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
-
-// Stat Card Component
-function StatCard({ icon, label, value, color }: { 
-  icon: React.ReactNode; 
-  label: string; 
-  value: number; 
-  color: string;
-}) {
-  return (
-    <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-4 sm:p-6 border border-slate-200/30 hover:border-slate-300/50 hover:shadow-lg transition-all duration-300">
-      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center mb-3", color)}>
-        {icon}
-      </div>
-      <p className="text-2xl sm:text-3xl font-bold text-foreground">{value}</p>
-      <p className="text-sm text-muted-foreground">{label}</p>
-    </div>
-  );
-}
-
-// Filter Button Component
-function FilterButton({ 
-  active, 
-  onClick, 
-  label, 
-  color = "text-foreground" 
-}: { 
-  active: boolean; 
-  onClick: () => void; 
-  label: string;
-  color?: string;
-}) {
-  return (
-    <Button
-      variant={active ? "default" : "outline"}
-      size="sm"
-      onClick={onClick}
-      className={cn(
-        active && "bg-gradient-to-r from-primary to-coral",
-        color && !active && "text-muted-foreground"
-      )}
-    >
-      {label}
-    </Button>
-  );
-}
-
-// Wish Card Component
-function WishCard({ 
-  greeting, 
-  index,
-  getOccasionIcon,
-  getStatus,
-  isExpired,
-  handleCopyLink,
-  handlePreview,
-  handleDeleteClick,
-  handleShareClick,
-  handleEditClick,
-  copiedId,
-  selectedIds,
-  bulkMode,
-  onSelectOne
-}: { 
-  greeting: Greeting;
-  index: number;
-  getOccasionIcon: (id: string) => string;
-  getStatus: (g: Greeting) => string;
-  isExpired: (d: string | null) => boolean;
-  handleCopyLink: (g: Greeting) => void;
-  handlePreview: (g: Greeting) => void;
-  handleDeleteClick: (g: Greeting) => void;
-  handleShareClick: (g: Greeting) => void;
-  handleEditClick: (g: Greeting) => void;
-  copiedId: string | null;
-  selectedIds: Set<string>;
-  bulkMode: boolean;
-  onSelectOne: (id: string) => void;
-}) {
-  const status = getStatus(greeting);
-  const isActive = status === "active";
-  const isSelected = selectedIds.has(greeting.id);
-
-  return (
-    <div 
-      className="bg-white/70 backdrop-blur-sm rounded-2xl p-4 sm:p-6 border border-slate-200/30 hover:border-slate-300/50 hover:shadow-lg transition-all duration-300 animate-fade-up"
-      style={{ animationDelay: `${index * 50}ms` }}
-    >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        {/* Bulk Select Checkbox */}
-        {bulkMode && (
-          <Checkbox
-            checked={isSelected}
-            onCheckedChange={() => onSelectOne(greeting.id)}
-            className="w-5 h-5"
-          />
-        )}
-
-        {/* Icon & Info */}
-        <div className="flex items-start gap-4 flex-1 min-w-0">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary/20 to-coral/20 flex items-center justify-center text-2xl shrink-0">
-            {getOccasionIcon(greeting.occasion)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-foreground truncate">{greeting.title}</h3>
-            <p className="text-sm text-muted-foreground">
-              To: {greeting.recipient_name}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 mt-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <Calendar className="w-3 h-3" />
-                {format(new Date(greeting.created_at), "MMM d, yyyy")}
-              </span>
-              {greeting.expires_at && (
-                <span className={cn(
-                  "flex items-center gap-1",
-                  isActive ? "text-green-600" : "text-red-600"
-                )}>
-                  <Clock className="w-3 h-3" />
-                  {isActive ? "Expires" : "Expired"}: {format(new Date(greeting.expires_at), "MMM d, yyyy")}
-                </span>
-              )}
-              <span className="flex items-center gap-1">
-                <Eye className="w-3 h-3" />
-                {greeting.views_count} views
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Status Badge */}
-        <div className="flex items-center gap-3">
-          <span className={cn(
-            "px-3 py-1 rounded-full text-xs font-medium",
-            isActive 
-              ? "bg-green-500/10 text-green-600 border border-green-500/20" 
-              : "bg-red-500/10 text-red-600 border border-red-500/20"
-          )}>
-            {isActive ? "Active" : "Expired"}
-          </span>
-
-          {/* Actions */}
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handleShareClick(greeting)}
-              title="Share (QR Code)"
-            >
-              <Share2 className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handleCopyLink(greeting)}
-              title="Copy Link"
-            >
-              {copiedId === greeting.id ? (
-                <Check className="w-4 h-4 text-green-500" />
-              ) : (
-                <Copy className="w-4 h-4" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handlePreview(greeting)}
-              title="Preview"
-            >
-              <ExternalLink className="w-4 h-4" />
-            </Button>
-            {/* Edit Button - Only for active greetings */}
-            {isActive && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => handleEditClick(greeting)}
-                title="Edit (100 tokens)"
-              >
-                <Pencil className="w-4 h-4" />
-              </Button>
-            )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <MoreVertical className="w-4 h-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {isActive && (
-                  <DropdownMenuItem 
-                    onClick={() => handleEditClick(greeting)}
-                  >
-                    <Pencil className="w-4 h-4 mr-2" />
-                    Edit (100 tokens)
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem 
-                  className="text-red-600"
-                  onClick={() => handleDeleteClick(greeting)}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { StatCard } from "./dashboard/StatCard";
+import { CreationAllowanceCard } from "./dashboard/CreationAllowanceCard";
+import { FilterButton } from "./dashboard/FilterButton";
+import { WishCard } from "./dashboard/WishCard";
+import { DashboardSidebar } from "./dashboard/DashboardSidebar";
+import { DashboardPagination } from "./dashboard/DashboardPagination";
+import { DeleteGreetingDialog } from "./dashboard/DeleteGreetingDialog";
+import { BulkActionBar } from "./dashboard/BulkActionBar";
+import { ITEMS_PER_PAGE } from "./dashboard/constants";
+import type { Greeting, Stats, FilterType, SortType } from "./dashboard/types";
+import { applyPageMeta } from "@/lib/pageMeta";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -303,6 +34,7 @@ const Dashboard = () => {
   const [greetings, setGreetings] = useState<Greeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filter, setFilter] = useState<FilterType>("all");
   const [sort, setSort] = useState<SortType>("newest");
   const [stats, setStats] = useState<Stats>({ total: 0, active: 0, expired: 0, views: 0 });
@@ -322,15 +54,14 @@ const Dashboard = () => {
   });
 
   // Edit modal state
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [greetingToEdit, setGreetingToEdit] = useState<Greeting | null>(null);
-  const [userTokens, setUserTokens] = useState<number>(0);
-  const [editing, setEditing] = useState(false);
-  const [tokenLoading, setTokenLoading] = useState(false);
   
   // Bulk selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkMode, setBulkMode] = useState(false);
+
+  useEffect(() => {
+    applyPageMeta({ title: "Dashboard", description: "Manage your greetings, views and creation allowance." });
+  }, []);
 
   // Authenticate user
   useEffect(() => {
@@ -349,24 +80,29 @@ const Dashboard = () => {
     setLoading(true);
     try {
       const now = new Date().toISOString();
-      
-      // First get all greetings to filter client-side
-      let allQuery = supabase
+
+      // Load all of the owner's greetings once, then search/filter/sort/paginate in the browser.
+      // The previous version interpolated the search box straight into a PostgREST `.or()` filter,
+      // so a comma or bracket broke the request, and the stats cards silently changed while searching.
+      const { data: allData, error: allError } = await supabase
         .from("greetings")
-        .select("*")
+        .select(GREETING_OWNER_COLUMNS)
         .eq("user_id", user.id);
 
-      if (searchQuery) {
-        allQuery = allQuery.or(`title.ilike.%${searchQuery}%,recipient_name.ilike.%${searchQuery}%`);
-      }
-
-      const { data: allData, error: allError } = await allQuery;
-      
       if (allError) throw allError;
 
-      // Filter client-side
-      let filteredData = allData || [];
-      
+      const all = allData || [];
+      const q = debouncedSearch.trim().toLowerCase();
+
+      let filteredData = all;
+
+      if (q) {
+        filteredData = filteredData.filter((g) =>
+          [g.title, g.recipient_name, g.sender_name]
+            .some((v) => typeof v === "string" && v.toLowerCase().includes(q)),
+        );
+      }
+
       if (filter === "active") {
         filteredData = filteredData.filter(g => {
           const isActive = g.is_active === true;
@@ -396,19 +132,17 @@ const Dashboard = () => {
         currentPage * ITEMS_PER_PAGE
       );
 
-      // Calculate stats from allData
-      if (allData) {
-        const now = new Date();
-        const activeCount = allData.filter(g => g.is_active && (!g.expires_at || new Date(g.expires_at) > now)).length;
-        const expiredCount = allData.length - activeCount;
-        const totalViews = allData.reduce((sum, g) => sum + (g.views_count || 0), 0);
-        setStats({
-          total: allData.length,
-          active: activeCount,
-          expired: expiredCount,
-          views: totalViews
-        });
-      }
+      // Stats always describe the whole account, never the current search results.
+      const nowDate = new Date();
+      const activeCount = all.filter(g => g.is_active !== false && (!g.expires_at || new Date(g.expires_at) > nowDate)).length;
+      const expiredCount = all.length - activeCount;
+      const totalViews = all.reduce((sum, g) => sum + (g.views_count || 0), 0);
+      setStats({
+        total: all.length,
+        active: activeCount,
+        expired: expiredCount,
+        views: totalViews
+      });
 
       setGreetings(paginatedData || []);
     } catch (error) {
@@ -417,7 +151,13 @@ const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, currentPage, filter, sort, searchQuery]);
+  }, [user, currentPage, filter, sort, debouncedSearch]);
+
+  // Typing should not fire a Supabase request on every keystroke.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 250);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   useEffect(() => {
     if (user) {
@@ -428,7 +168,18 @@ const Dashboard = () => {
   // Reset page when filter/search changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [filter, searchQuery]);
+  }, [filter, debouncedSearch]);
+
+  // A selection made on one page/search must not silently carry over to a different list.
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [filter, debouncedSearch, currentPage]);
+
+  // If the list shrinks (search, delete, expiry) while viewing a later page, fall back to the last real page.
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(totalCount / ITEMS_PER_PAGE));
+    if (currentPage > lastPage) setCurrentPage(lastPage);
+  }, [totalCount, currentPage]);
 
   const getOccasionIcon = (occasionId: string) => {
     const occasion = occasions.find(o => o.id === occasionId);
@@ -441,6 +192,9 @@ const Dashboard = () => {
   };
 
   const getStatus = (greeting: Greeting) => {
+    // A greeting can be switched off before its expiry date. The filter already treats it as expired;
+    // the card must agree with the filter instead of calling it "Active".
+    if (greeting.is_active === false) return "expired";
     if (isExpired(greeting.expires_at)) return "expired";
     return "active";
   };
@@ -454,19 +208,19 @@ const Dashboard = () => {
 
   const handleCopyLink = async (greeting: Greeting) => {
     const link = greeting.share_link || getShareLink(greeting.short_code);
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopiedId(greeting.id);
-      toast.success("Link copied to clipboard!");
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
+    const ok = await copyText(link);
+    if (!ok) {
       toast.error("Failed to copy link");
+      return;
     }
+    setCopiedId(greeting.id);
+    toast.success("Link copied to clipboard!");
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handlePreview = (greeting: Greeting) => {
     const link = getShareLink(greeting.short_code);
-    window.open(link, "_blank");
+    window.open(link, "_blank", "noopener,noreferrer");
   };
 
   const handleDeleteClick = (greeting: Greeting) => {
@@ -504,13 +258,16 @@ const Dashboard = () => {
 
   const handleBulkDelete = async () => {
     if (selectedIds.size === 0) return;
-    
+
+    const ids = Array.from(selectedIds);
     setDeleting(true);
     try {
-      for (const id of selectedIds) {
-        await supabase.from("greetings").delete().eq("id", id);
-      }
-      toast.success(`${selectedIds.size} wishes deleted successfully`);
+      // One request. Supabase reports failures in `error` (it does not throw), so it must be checked:
+      // the old loop reported success even when every delete had failed.
+      const { error } = await supabase.from("greetings").delete().in("id", ids);
+      if (error) throw error;
+
+      toast.success(`${ids.length} wish${ids.length === 1 ? '' : 'es'} deleted successfully`);
       setSelectedIds(new Set());
       setBulkMode(false);
       fetchGreetings();
@@ -546,146 +303,21 @@ const Dashboard = () => {
     }
   };
 
-  // Fetch user tokens for edit confirmation
-  const fetchUserTokens = async () => {
-    if (!user) return 0;
-    try {
-      const { data } = await supabase
-        .from("profiles")
-        .select("tokens")
-        .eq("id", user.id)
-        .single();
-      return data?.tokens ?? 0;
-    } catch {
-      return 0;
-    }
-  };
-
-  // Handle edit click - show confirmation modal
-  const handleEditClick = async (greeting: Greeting) => {
-    setTokenLoading(true);
-    const tokens = await fetchUserTokens();
-    setUserTokens(tokens);
-    setGreetingToEdit(greeting);
-    setEditModalOpen(true);
-    setTokenLoading(false);
-  };
-
-  // Handle edit confirm - deduct tokens and navigate to edit
-  const handleEditConfirm = async () => {
-    if (!user || !greetingToEdit) return;
-
-    if (userTokens < 100) {
-      toast.error("Insufficient tokens. Please purchase more tokens to edit greetings.");
-      setEditModalOpen(false);
-      navigate("/premium");
-      return;
-    }
-
-    setEditing(true);
-    try {
-      // Deduct 100 tokens using RPC
-      const { error: tokenError } = await supabase.rpc("deduct_tokens_secure", {
-        p_user_id: user.id,
-        p_amount: 100
-      });
-
-      if (tokenError) throw tokenError;
-
-      toast.success("100 tokens deducted for editing");
-      setEditModalOpen(false);
-      // Navigate to edit page
-      navigate(`/dashboard/edit/${greetingToEdit.id}`);
-    } catch (error) {
-      console.error("Error deducting tokens:", error);
-      toast.error("Failed to edit greeting. Please try again.");
-    } finally {
-      setEditing(false);
-    }
+  // Editing an existing greeting is free: opening the editor never charges tokens.
+  const handleEditClick = (greeting: Greeting) => {
+    navigate(`/dashboard/edit/${greeting.id}`);
   };
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-rose-50/30">
-      {/* Sidebar */}
-      <div className="fixed left-0 top-0 h-full w-64 bg-white/80 backdrop-blur-xl border-r border-slate-200/50 hidden lg:flex flex-col z-40">
-        {/* Logo */}
-        <div className="p-6 border-b border-slate-200/50">
-          <div 
-            className="flex items-center gap-3 cursor-pointer group"
-            onClick={() => navigate("/")}
-          >
-            <div className="w-10 h-10 bg-gradient-to-br from-primary to-coral rounded-xl flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-              <Gift className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <h1 className="font-display font-bold text-foreground">Special Wishes</h1>
-              <p className="text-xs text-muted-foreground">Dashboard</p>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
-          <NavItem icon={<Gift className="w-5 h-5" />} label="My Wishes" active />
-          <NavItem icon={<Sparkles className="w-5 h-5" />} label="Buy Tokens" onClick={() => navigate("/premium")} />
-        </nav>
-
-        {/* User Section */}
-        {user && (
-          <div className="p-4 border-t border-slate-200/50">
-            <div className="flex items-center gap-3 mb-3">
-              <img
-                src={user.user_metadata?.avatar_url || "https://ui-avatars.com/api/?name=User&background=random"}
-                alt="Profile"
-                className="w-12 h-12 rounded-full border-2 border-primary/20"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground truncate">{user.user_metadata?.name || "User"}</p>
-                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-              </div>
-            </div>
-            
-            {/* Profile Button */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className="w-full justify-start gap-2 mt-2"
-              onClick={() => navigate("/profile")}
-            >
-              <ProfileIcon className="w-4 h-4" />
-              My Profile
-            </Button>
-            
-            <div className="flex gap-2 mt-3">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="flex-1"
-                onClick={() => navigate("/")}
-              >
-                <Home className="w-4 h-4 mr-1" /> Home
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={async () => {
-                  await supabase.auth.signOut();
-                  navigate("/");
-                }}
-              >
-                <LogOut className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30">
+      <DashboardSidebar user={user} />
 
       {/* Main Content */}
       <div className="lg:ml-64">
         {/* Header */}
-        <div className="bg-white/60 backdrop-blur-xl border-b border-slate-200/30 sticky top-0 z-30">
+        <div className="bg-white/60 dark:bg-slate-950/60 backdrop-blur-xl border-b border-slate-200/30 dark:border-white/10 sticky top-0 z-30">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -701,20 +333,24 @@ const Dashboard = () => {
                   <p className="text-sm text-muted-foreground">Manage and track your special wishes</p>
                 </div>
               </div>
-              <Button 
-                variant="gradient" 
-                size="sm"
-                onClick={() => navigate("/")}
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                New Wish
-              </Button>
+              <div className="flex items-center gap-2">
+                <ThemeToggle />
+                <Button 
+                  variant="gradient" 
+                  size="sm"
+                  onClick={() => navigate("/")}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  New Wish
+                </Button>
+              </div>
             </div>
           </div>
         </div>
 
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Stats Cards */}
+        <CreationAllowanceCard />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
           <StatCard
             icon={<Gift className="w-5 h-5" />}
@@ -866,135 +502,11 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* Pagination */}
-        {totalCount > ITEMS_PER_PAGE && (
-          <div className="flex items-center justify-between mt-6">
-            <p className="text-sm text-muted-foreground">
-              Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1} to{" "}
-              {Math.min(currentPage * ITEMS_PER_PAGE, totalCount)} of {totalCount}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </Button>
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                const page = i + 1;
-                return (
-                  <Button
-                    key={page}
-                    variant={currentPage === page ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setCurrentPage(page)}
-                    className={cn(currentPage === page && "bg-primary")}
-                  >
-                    {page}
-                  </Button>
-                );
-              })}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                disabled={currentPage === totalPages}
-              >
-                <ChevronRight className="w-4 h-4" />
-              </Button>
-            </div>
-          </div>
-        )}
+        <DashboardPagination currentPage={currentPage} setCurrentPage={setCurrentPage} totalCount={totalCount} totalPages={totalPages} />
+
       </div>
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Delete Wish</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to delete "{greetingToDelete?.title}"? This action cannot be undone.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              variant="destructive" 
-              onClick={handleDeleteConfirm}
-              disabled={deleting}
-            >
-              {deleting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Delete
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Edit Confirmation Dialog */}
-      <Dialog open={editModalOpen} onOpenChange={setEditModalOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Pencil className="w-5 h-5" />
-              Edit Greeting
-            </DialogTitle>
-            <DialogDescription>
-              Editing "{greetingToEdit?.title}" will cost <span className="font-semibold text-primary">100 tokens</span>.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Current Balance:</span>
-                <span className="font-medium">{userTokens} tokens</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Edit Cost:</span>
-                <span className="font-medium text-destructive">-100 tokens</span>
-              </div>
-              <div className="border-t pt-2 flex justify-between text-sm font-medium">
-                <span>After Edit:</span>
-                <span className={userTokens >= 100 ? "text-green-600" : "text-red-600"}>
-                  {userTokens >= 100 ? userTokens - 100 : 0} tokens
-                </span>
-              </div>
-            </div>
-            {userTokens < 100 && (
-              <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                <p className="text-sm text-amber-800">
-                  ⚠️ You don't have enough tokens. Please purchase more to edit greetings.
-                </p>
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditModalOpen(false)} disabled={editing}>
-              Cancel
-            </Button>
-            <Button 
-              variant="gradient" 
-              onClick={handleEditConfirm}
-              disabled={editing || tokenLoading || userTokens < 100}
-            >
-              {editing ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Editing...
-                </>
-              ) : (
-                <>
-                  <Pencil className="w-4 h-4 mr-2" />
-                  Edit - 100 tokens
-                </>
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteGreetingDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen} greeting={greetingToDelete} deleting={deleting} onConfirm={handleDeleteConfirm} />
 
       {/* Share Modal with QR Code */}
       <ShareModal
@@ -1005,33 +517,8 @@ const Dashboard = () => {
         recipientName={shareData.recipient}
       />
 
-      {/* Bulk Action Bar */}
-      {bulkMode && selectedIds.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-6 py-3 rounded-full shadow-xl flex items-center gap-4 z-50">
-          <span className="text-sm font-medium">{selectedIds.size} selected</span>
-          <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleBulkDelete}
-              disabled={deleting}
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              Delete
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setBulkMode(false);
-                setSelectedIds(new Set());
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
+      <BulkActionBar bulkMode={bulkMode} selectedIds={selectedIds} setSelectedIds={setSelectedIds} setBulkMode={setBulkMode} deleting={deleting} handleBulkDelete={handleBulkDelete} />
+
       </div>
     </div>
   );

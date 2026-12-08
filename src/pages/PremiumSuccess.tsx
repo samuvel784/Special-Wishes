@@ -22,10 +22,16 @@ export default function PremiumSuccess() {
   ), []);
 
   useEffect(() => {
+    let cancelled = false;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+    const START_DELAY = 2000;
+
     const verifyPayment = async () => {
       // 1. Get the current session
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      
+
+      if (cancelled) return;
+
       if (sessionError) {
         setStatus("error");
         setMessage("Authentication error. Please log in again.");
@@ -41,37 +47,44 @@ export default function PremiumSuccess() {
       if (!orderId) {
         setStatus("error");
         setMessage("No order ID found. Redirecting to home...");
-        setTimeout(() => navigate("/"), 3000);
+        redirectTimer = setTimeout(() => navigate("/"), 3000);
+        return;
+      }
+
+      const backendUrl = import.meta.env.VITE_API_BASE;
+      if (!backendUrl) {
+        // Without an API base the request would hit the site origin and silently 404.
+        setStatus("error");
+        setMessage("Payments are not configured on this deployment. Please contact support.");
         return;
       }
 
       try {
-        const backendUrl = import.meta.env.VITE_API_BASE;
-        const verifyUrl = `${backendUrl}/api/payment/verify`;
-
         // 2. Send verification request
-        const response = await fetch(verifyUrl, {
+        const response = await fetch(`${backendUrl}/api/payment/verify`, {
           method: "POST",
-          headers: { 
+          headers: {
             "Content-Type": "application/json",
+            // The server derives the user from this token; it never trusts a client-sent user id.
+            Authorization: `Bearer ${session.access_token}`,
           },
-          body: JSON.stringify({ 
-            orderId: orderId,
-            userId: session.user.id 
-          }),
+          body: JSON.stringify({ orderId }),
         });
+
+        if (cancelled) return;
 
         if (!response.ok) {
           throw new Error(`Server error: ${response.status}`);
         }
 
         const data = await response.json();
+        if (cancelled) return;
 
         if (data.success) {
           setStatus("success");
-          setMessage("Payment Successful! Your tokens have been added.");
-          
-          setTimeout(() => {
+          setMessage(data.plan ? "Payment Successful! Your plan is now active." : "Payment Successful! Your tokens have been added.");
+
+          redirectTimer = setTimeout(() => {
             window.location.href = "/";
           }, 3000);
         } else {
@@ -79,15 +92,20 @@ export default function PremiumSuccess() {
           setMessage(data.message || "Payment verification failed.");
         }
       } catch (error) {
+        if (cancelled) return;
         setStatus("error");
         setMessage("Failed to credit tokens. Contact support.");
       }
     };
 
     // Add a small delay to ensure Cashfree has time to process
-    setTimeout(() => {
-      verifyPayment();
-    }, 2000);
+    const startTimer = setTimeout(verifyPayment, START_DELAY);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(startTimer);
+      if (redirectTimer) clearTimeout(redirectTimer);
+    };
   }, [orderId, navigate]);
 
   return (

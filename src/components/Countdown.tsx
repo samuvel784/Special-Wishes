@@ -12,22 +12,23 @@ const Countdown = ({ onComplete, startFrom = 3 }: CountdownProps) => {
   const [isExiting, setIsExiting] = useState(false);
 
   useEffect(() => {
+    const timers: ReturnType<typeof setTimeout>[] = [];
     if (count > 0) {
-      const timer = setTimeout(() => {
+      timers.push(setTimeout(() => {
         setIsExiting(true);
-        setTimeout(() => {
+        timers.push(setTimeout(() => {
           setIsExiting(false);
-          setCount(count - 1);
-        }, 400);
-      }, 1000);
-      return () => clearTimeout(timer);
-    } else if (count === 0) {
-      const timer = setTimeout(() => {
+          setCount((c) => c - 1);
+        }, 400));
+      }, 1000));
+    } else {
+      timers.push(setTimeout(() => {
         setIsExiting(true);
-        setTimeout(onComplete, 600);
-      }, 800);
-      return () => clearTimeout(timer);
+        timers.push(setTimeout(onComplete, 600));
+      }, 800));
     }
+    // Leaving mid-countdown must not fire a late step or the completion callback.
+    return () => timers.forEach(clearTimeout);
   }, [count, onComplete]);
 
   return (

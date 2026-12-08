@@ -362,7 +362,7 @@ const RomanticLetterCard = ({
           <div className="relative text-center w-full px-4 sm:px-6 md:px-8 mb-8 sm:mb-10">
             <div className="relative z-10 py-4 sm:py-6">
               <p className="text-base sm:text-lg md:text-xl lg:text-2xl font-display text-white/90 mb-3 sm:mb-4">
-                Forever by your side,
+                With warm wishes,
               </p>
               <p className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-white"
                 style={{ 

@@ -39,11 +39,20 @@ export default function Envelope3D({ onOpen }: Envelope3DProps) {
   const [sealed, setSealed]       = useState(true);
   const rafRef   = useRef<number>(0);
   const pRef     = useRef<Particle[]>([]);
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // Ambient pulse tick
   useEffect(() => {
     const id = setInterval(() => setTick(t => t + 1), 40);
     return () => clearInterval(id);
+  }, []);
+
+  // Any opening step still pending when the visitor leaves must not run on an unmounted screen.
+  useEffect(() => {
+    return () => {
+      for (const timer of timersRef.current) clearTimeout(timer);
+      timersRef.current = [];
+    };
   }, []);
 
   // Particle loop
@@ -97,10 +106,12 @@ export default function Envelope3D({ onOpen }: Envelope3DProps) {
   const handleClick = () => {
     if (!['idle','hover'].includes(phase)) return;
     setPhase('seal-click');
-    setTimeout(() => { setSealed(false); setPhase('shake'); spawnBurst(); }, 350);
-    setTimeout(() => setPhase('flap'),  800);
-    setTimeout(() => setPhase('rise'), 2000);
-    setTimeout(() => { setPhase('done'); onOpen(); }, 3400);
+    timersRef.current.push(
+      setTimeout(() => { setSealed(false); setPhase('shake'); spawnBurst(); }, 350),
+      setTimeout(() => setPhase('flap'),  800),
+      setTimeout(() => setPhase('rise'), 2000),
+      setTimeout(() => { setPhase('done'); onOpen(); }, 3400),
+    );
   };
 
   const isOpening  = !['idle','hover'].includes(phase);

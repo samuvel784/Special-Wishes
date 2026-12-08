@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import "./heartstorm.css";
-import { useNavigate } from "react-router-dom";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 
 type Heart = {
@@ -69,7 +68,11 @@ export default function HeartStormWrapper() {
   const [isFull, setIsFull] = useState(false);
   const [isExploding, setIsExploding] = useState(false);
   const [showInstructions, setShowInstructions] = useState(true);
-  const { shortCode } = useParams();
+  const { shortCode: routeCode } = useParams();
+  // The final card links to /heartstorm?code=<shortcode> (the /heartstorm route has no path param),
+  // so the code arrives in the query string. Reading only useParams() sent everyone to /thankyou/undefined.
+  const [searchParams] = useSearchParams();
+  const shortCode = searchParams.get('code') || routeCode;
 
 
   const navigate = useNavigate();
@@ -192,7 +195,7 @@ export default function HeartStormWrapper() {
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
-      navigate(`/thankyou/${shortCode}`);
+      navigate(shortCode ? `/thankyou/${shortCode}` : '/');
     }, CONFIG.CLEANUP_DELAY);
 
     return () => {
@@ -201,7 +204,7 @@ export default function HeartStormWrapper() {
       }
       clearTimeout(cleanup);
     };
-  }, [isExploding, navigate]);
+  }, [isExploding, navigate, shortCode]);
 
   // ==============================
   // HANDLERS

@@ -43,7 +43,10 @@ export interface GreetingData {
   finalMessage?: string; // NEW: Final message for card back (max 100 chars)
   images: string[];
   musicUrl?: string;
-  password?: string;
+  /** Selected celebration animation id. null/undefined = legacy greeting (previous design). */
+  animationId?: string | null;
+  /** Scene + ambient effect + theme + speed + intensity. Unknown/legacy values are normalised. */
+  animationConfig?: unknown;
   createdAt: Date;
 }
 
@@ -124,11 +127,18 @@ export const letterStyles: { id: LetterStyle; name: string; icon: string }[] = [
 
 export type MusicTrack = 'none' | 'peaceful' | 'upbeat' | 'romantic' | 'celebration' | 'peaceful-piano';
 
+/**
+ * Tracks are hosted in our own Supabase bucket (greeting-music/tracks) instead of hot-linking a
+ * third-party CDN: three of the original Pixabay URLs started returning 403, which silently broke
+ * music for new greetings. Audionautix tracks are CC BY 3.0 and credited in the music picker.
+ */
+const MUSIC_BASE = `${import.meta.env.VITE_SUPABASE_URL ?? ''}/storage/v1/object/public/greeting-music/tracks`;
+
 export const musicTracks: { id: MusicTrack; name: string; artist?: string; url?: string }[] = [
   { id: 'none', name: 'No Music' },
-  { id: 'peaceful', name: 'Peaceful Morning', artist: 'Ambient', url: 'https://cdn.pixabay.com/audio/2022/05/27/audio_1808fbf07a.mp3' },
-  { id: 'upbeat', name: 'Happy Vibes', artist: 'Upbeat', url: 'https://cdn.pixabay.com/audio/2022/10/25/audio_946bc3eb81.mp3' },
-  { id: 'romantic', name: 'Love Story', artist: 'Romantic', url: 'https://cdn.pixabay.com/audio/2022/02/07/audio_5c3b37f9d2.mp3' },
-  { id: 'celebration', name: 'Celebration', artist: 'Festive', url: 'https://cdn.pixabay.com/audio/2021/08/04/audio_0625c1539c.mp3' },
-  { id: 'peaceful-piano', name: 'Gentle Piano', artist: 'Piano', url: 'https://cdn.pixabay.com/audio/2022/04/21/audio_65b7250229.mp3' },
+  { id: 'peaceful', name: 'Peaceful Morning', artist: 'Ambient', url: `${MUSIC_BASE}/peaceful.mp3` },
+  { id: 'upbeat', name: 'Happy Ukulele', artist: 'Audionautix', url: `${MUSIC_BASE}/happy-ukulele.mp3` },
+  { id: 'romantic', name: "Landra's Dream", artist: 'Audionautix', url: `${MUSIC_BASE}/landras-dream.mp3` },
+  { id: 'celebration', name: "Happy Strummin'", artist: 'Audionautix', url: `${MUSIC_BASE}/happy-strummin.mp3` },
+  { id: 'peaceful-piano', name: 'Majestic Piano', artist: 'Audionautix', url: `${MUSIC_BASE}/majestic-piano.mp3` },
 ];

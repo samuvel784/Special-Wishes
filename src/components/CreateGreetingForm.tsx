@@ -1,82 +1,67 @@
-import {
-  Upload,
-  Music,
-  X,
-  Plus,
-  Trash2,
-  Copy,
-  Check,
-  ArrowLeft,
-  Calendar,
-  Lock,
-  Send,
-  ImageIcon,
-  Mail,
-  MessageCircle,
-  SendHorizontal,
-  Sparkles
-} from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { Upload, Music } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { format } from 'date-fns';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
-import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { Calendar as CalendarComponent } from '@/components/ui/calendar';
+
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabaseClient';
 import type { User } from '@supabase/supabase-js';
-import { Occasion, GreetingData, occasions } from '@/types/greeting';
-import { cn } from '@/lib/utils';
+import { Occasion, occasions } from '@/types/greeting';
+
+import { AdRailsLayout, MobileAdBanner } from '@/components/ads/AdLayouts';
+import { AdSlot } from '@/components/ads/AdSlot';
+
+import { getPreferredAnimation, isAnimationAllowedForOccasion, normalizeAnimationId } from '@/components/animations/animationRegistry';
+import type { AnimationId } from '@/components/animations/animationTypes';
+import {
+  normalizeAnimationConfig,
+  serializeAnimationConfig,
+  type AnimationConfig,
+  type IntensityId,
+  type SpeedId,
+} from '@/components/animations/animationConfig';
+import type { EffectId } from '@/components/animations/effects/effectRegistry';
+import type { ThemeId } from '@/components/animations/themes';
+import { loadReplyContext, recordReplyEvent } from '@/lib/replyApi';
+import { fetchCreationQuota, describeNextSource, type CreationQuota } from '@/lib/quota';
+import { GREETING_OWNER_COLUMNS, CreateGreetingError, createGreeting, newIdempotencyKey, setGreetingAnimationConfig, setGreetingPassword } from '@/lib/greetingApi';
+import { copyText } from '@/lib/clipboard';
+
+import { FormHeader } from './create-greeting/FormHeader';
+import { TitleSection } from './create-greeting/TitleSection';
+import { NamesSection } from './create-greeting/NamesSection';
+import { MessagesSection } from './create-greeting/MessagesSection';
+import { AnimationSection } from './create-greeting/AnimationSection';
+import { ImagesSection } from './create-greeting/ImagesSection';
+import { MusicSection } from './create-greeting/MusicSection';
+import { ExpirySection } from './create-greeting/ExpirySection';
+import { PasswordSection } from './create-greeting/PasswordSection';
+import { SubmitSection } from './create-greeting/SubmitSection';
+import { FormFooter } from './create-greeting/FormFooter';
+import { SuccessScreen } from './create-greeting/SuccessScreen';
+import { TokenWarningScreen } from './create-greeting/TokenWarningScreen';
+import type { GreetingFormData } from './create-greeting/types';
+import { partitionImageFiles, readImagePreviews, validateMusicFile } from './create-greeting/media';
+import { buildShareUrls, generateShortCode } from './create-greeting/share';
 
 interface CreateGreetingFormProps {
   occasion?: Occasion;
   onBack: () => void;
   greetingId?: string;
+  /** Set when this greeting answers another one (Send a Greeting Back). Only the PUBLIC share code is passed. */
+  replyTo?: { code: string };
 }
 
-// ===== HELPER FUNCTIONS (Outside component) =====
-const generateShortCode = (): string => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-  let code = "";
-  
-  for (let i = 0; i < 6; i++) {
-    code += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  
-  return code;
-};
+// UX pre-check only. The real price is a server-side setting enforced inside create_greeting().
+const GREETING_CREATE_COST_HINT = 100;
 
-const generateUniqueShortCode = async (): Promise<string> => {
-  let attempts = 0;
-
-  while (attempts < 10) {
-    const shortCode = generateShortCode();
-
-    const { data } = await supabase
-      .from("greetings")
-      .select("short_code")
-      .eq("short_code", shortCode)
-      .maybeSingle();
-
-    if (!data) return shortCode;
-
-    attempts++;
-  }
-
-  throw new Error("Failed to generate unique short code");
-};
-
-const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingFormProps) => {
+const CreateGreetingForm = ({ occasion, onBack, greetingId, replyTo }: CreateGreetingFormProps) => {
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [loadingGreeting, setLoadingGreeting] = useState(false);
   const [currentOccasion, setCurrentOccasion] = useState<Occasion | undefined>(occasion);
   const [showTokenWarning, setShowTokenWarning] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<GreetingFormData>({
     title: occasion ? `Happy ${occasion.name}!` : '',
     recipientName: '',
     senderName: '',
@@ -93,75 +78,21 @@ const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingForm
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  
-  // Auto-save states (hidden, no UI indicator)
-  const [lastSaved, setLastSaved] = useState<Date | null>(null);
-  const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
-  // Draft storage key
-  const DRAFT_KEY = 'greeting-draft';
-  
-  // Auto-save draft to localStorage (silent, no UI feedback)
-  const saveDraft = () => {
-    if (isEditing) return;
-    try {
-      const draft = {
-        occasion: currentOccasion,
-        formData,
-        messages,
-        images: imagePreview,
-        expiresAt,
-        savedAt: new Date().toISOString()
-      };
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      setLastSaved(new Date());
-    } catch (error) {
-      // Silent fail - no user notification
-    }
-  };
-  
-  // Load draft from localStorage
-  const loadDraft = () => {
-    if (isEditing) return;
-    const draftStr = localStorage.getItem(DRAFT_KEY);
-    if (draftStr) {
-      try {
-        const draft = JSON.parse(draftStr);
-        const savedAt = new Date(draft.savedAt);
-        const hoursSince = (Date.now() - savedAt.getTime()) / (1000 * 60 * 60);
-        if (hoursSince < 24) {
-          setCurrentOccasion(draft.occasion);
-          setFormData(draft.formData);
-          setMessages(draft.messages);
-          setImagePreview(draft.images || []);
-          setExpiresAt(draft.expiresAt ? new Date(draft.expiresAt) : undefined);
-          setLastSaved(savedAt);
-          toast.info('Draft restored from your last session');
-        }
-      } catch (error) {
-        // Silent fail
-      }
-    }
-  };
-  
-  // Auto-save on form changes (debounced, silent)
-  useEffect(() => {
-    if (isEditing || !user) return;
-    
-    if (autoSaveTimeoutRef.current) {
-      clearTimeout(autoSaveTimeoutRef.current);
-    }
-    
-    autoSaveTimeoutRef.current = setTimeout(() => {
-      saveDraft();
-    }, 3000);
-    
-    return () => {
-      if (autoSaveTimeoutRef.current) {
-        clearTimeout(autoSaveTimeoutRef.current);
-      }
-    };
-  }, [formData, messages, imagePreview, expiresAt, user, isEditing]);
+  // Celebration animation. initialAnimationId lets edit-mode send the field only when it actually changed.
+  const [animationId, setAnimationId] = useState<AnimationId | null>(null);
+  const [initialAnimationId, setInitialAnimationId] = useState<AnimationId | null>(null);
+  // Ambient effect + theme + speed + intensity, combined with the scene above when saving.
+  const [animationExtras, setAnimationExtras] = useState<{
+    effect: EffectId;
+    theme: ThemeId;
+    speed: SpeedId;
+    intensity: IntensityId;
+  }>({ effect: 'none', theme: 'classic', speed: 'normal', intensity: 'balanced' });
+  // The password itself is never readable by the browser; the owner only sees whether one is set.
+  const [quota, setQuota] = useState<CreationQuota | null>(null);
+  const [hasExistingPassword, setHasExistingPassword] = useState(false);
+  const [removePassword, setRemovePassword] = useState(false);
+
 
   // Authenticate user on mount
   useEffect(() => {
@@ -180,6 +111,35 @@ const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingForm
     };
   }, []);
 
+  // What will pay for a NEW greeting (display only; create_greeting decides again, atomically).
+  useEffect(() => {
+    if (greetingId || !user) return;
+    let live = true;
+    void fetchCreationQuota().then((q) => { if (live) setQuota(q); });
+    return () => { live = false; };
+  }, [greetingId, user]);
+
+  // Send a Greeting Back: pre-fill ONLY what the recipient already saw on the greeting (the sender's name), once, and
+  // report that the flow was started. The relation itself is validated by the database, never trusted from here.
+  useEffect(() => {
+    if (!replyTo || greetingId) return;
+    const ctx = loadReplyContext(replyTo.code);
+    if (ctx?.senderName) setFormData((prev) => (prev.recipientName ? prev : { ...prev, recipientName: ctx.senderName as string }));
+    recordReplyEvent('started', replyTo.code);
+  }, [replyTo, greetingId]);
+
+  // New greeting: start from the animation chosen in the gallery (if it suits this occasion).
+  useEffect(() => {
+    if (greetingId) return;
+    const preferred = getPreferredAnimation();
+    if (preferred && isAnimationAllowedForOccasion(preferred, occasion?.id)) setAnimationId(preferred);
+  }, [greetingId, occasion?.id]);
+
+  // The Christmas tree is Christmas-only: drop it if the occasion does not allow it.
+  useEffect(() => {
+    if (animationId && currentOccasion && !isAnimationAllowedForOccasion(animationId, currentOccasion.id)) setAnimationId(null);
+  }, [animationId, currentOccasion]);
+
   // Load existing greeting when editing
   useEffect(() => {
     if (!greetingId) return;
@@ -189,7 +149,7 @@ const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingForm
       try {
         const { data, error } = await supabase
           .from("greetings")
-          .select("*")
+          .select(GREETING_OWNER_COLUMNS)
           .eq("id", greetingId)
           .single();
 
@@ -201,10 +161,24 @@ const CreateGreetingForm = ({ occasion, onBack, greetingId }: CreateGreetingForm
             title: data.title || '',
             recipientName: data.recipient_name || '',
             senderName: data.sender_name || '',
-            password: data.password || '',
+            password: '',
           });
 
           setMessages(data.messages || ['']);
+          setHasExistingPassword(!!data.has_password);
+
+          // Legacy greetings have no animation_id: stays null (previous design).
+          const savedAnimation = normalizeAnimationId(data.animation_id);
+          setAnimationId(savedAnimation);
+          setInitialAnimationId(savedAnimation);
+
+          const savedConfig = normalizeAnimationConfig(data.animation_config, savedAnimation);
+          setAnimationExtras({
+            effect: savedConfig.effect,
+            theme: savedConfig.theme,
+            speed: savedConfig.speed,
+            intensity: savedConfig.intensity,
+          });
           
           if (data.images && data.images.length > 0) {
             setExistingImages(data.images);
@@ -242,44 +216,18 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
   const files = e.target.files;
   if (!files) return;
 
-  const maxSizeMB = 3; // Max size per image
-  const validFiles: File[] = [];
+  const { valid, errors } = partitionImageFiles(files, images.length + existingImages.length);
+  errors.forEach((message) => toast.error(message));
 
-  // Validate each file
-  Array.from(files).forEach(file => {
-    const sizeMB = file.size / (1024 * 1024); // bytes → MB
-
-    if (sizeMB > maxSizeMB) {
-      toast.error(`"${file.name}" exceeds 3MB and will not be uploaded.`);
-      return;
-    }
-
-    if (!file.type.startsWith("image/")) {
-      toast.error(`"${file.name}" is not a valid image file.`);
-      return;
-    }
-
-    validFiles.push(file);
-  });
-
-  if (validFiles.length === 0) return; // No valid files
-
-  const totalImages = images.length + existingImages.length + validFiles.length;
-  if (totalImages > 5) {
-    toast.error("Maximum 5 images allowed");
+  if (valid.length === 0) {
+    e.target.value = ''; // allow re-selecting the same file
     return;
   }
 
-  // Update state
-  setImages(prev => [...prev, ...validFiles]);
-
-  validFiles.forEach(file => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagePreview(prev => [...prev, reader.result as string]);
-    };
-    reader.readAsDataURL(file);
-  });
+  setImages(prev => [...prev, ...valid]);
+  readImagePreviews(valid)
+    .then((previews) => setImagePreview(prev => [...prev, ...previews]))
+    .catch(() => toast.error('Could not preview one of the selected images.'));
 
   // Reset input so same file can be selected again
   e.target.value = '';
@@ -306,13 +254,9 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type || !file.type.startsWith("audio/")) {
-      toast.error("Please upload a valid audio file");
-      return;
-    }
-
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('Music file must be less than 10MB');
+    const error = validateMusicFile(file);
+    if (error) {
+      toast.error(error);
       return;
     }
 
@@ -376,6 +320,8 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     }
 
     setIsSubmitting(true);
+    // Files uploaded while editing, removed again if the database update fails (no orphaned storage objects).
+    const editUploads: { bucket: string; path: string }[] = [];
 
     try {
       // ===== EDIT MODE =====
@@ -386,6 +332,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
           const filePath = `${greetingId}/${crypto.randomUUID()}-${file.name}`;
           const { error } = await supabase.storage.from("greeting-images").upload(filePath, file);
           if (error) throw error;
+          editUploads.push({ bucket: "greeting-images", path: filePath });
           const { data } = supabase.storage.from("greeting-images").getPublicUrl(filePath);
           uploadedImageUrls.push(data.publicUrl);
         }
@@ -396,6 +343,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
           const musicPath = `${greetingId}/${crypto.randomUUID()}-${musicFile.name}`;
           const { error } = await supabase.storage.from("greeting-music").upload(musicPath, musicFile);
           if (error) throw error;
+          editUploads.push({ bucket: "greeting-music", path: musicPath });
           const { data } = supabase.storage.from("greeting-music").getPublicUrl(musicPath);
           musicUrl = data.publicUrl;
         }
@@ -410,13 +358,31 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
             messages: filteredMessages,
             images: uploadedImageUrls,
             music_url: musicUrl,
-            password: formData.password || null,
             expires_at: expiresAt.toISOString(),
+            // Only send animation_id when it changed (keeps saves working before the DB migration is applied).
+            ...(animationId !== initialAnimationId ? { animation_id: animationId } : {}),
             updated_at: new Date().toISOString(),
           })
           .eq("id", greetingId);
 
         if (dbError) throw dbError;
+
+        // Password changes go through the server (bcrypt hashing); blank = keep the current one.
+        if (removePassword) {
+          await setGreetingPassword(greetingId, null);
+        } else if (formData.password.trim()) {
+          await setGreetingPassword(greetingId, formData.password.trim());
+        }
+
+        // Scene + ambient effect + theme + speed + intensity (cosmetic: never fail the save over it).
+        try {
+          await setGreetingAnimationConfig(
+            greetingId,
+            serializeAnimationConfig({ scene: animationId, ...animationExtras }),
+          );
+        } catch {
+          /* greeting itself is saved; the animation choices can be re-applied later */
+        }
 
         toast.success("Greeting updated successfully!");
         navigate("/dashboard");
@@ -424,128 +390,138 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
       }
 
       // ===== CREATE MODE =====
-      // 🔹 1️⃣ Fetch latest tokens from DB
-      const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('tokens')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-
-      const currentTokens = profile?.tokens ?? 0;
-
-      if (currentTokens < 100) {
-        setShowTokenWarning(true);
-        setIsSubmitting(false);
-        return;
-      }
-
-      // 🔹 2️⃣ Deduct tokens securely
-      const { data: success, error: deductError } = await supabase.rpc(
-        'deduct_tokens_secure',
-        {
-          p_user_id: user.id,
-          p_amount: 100
+      // Friendly pre-check only. The database decides what pays (free daily -> plan -> tokens) and validates, saves
+      // and consumes in ONE transaction, so a failed upload or save can never use up an allowance or tokens.
+      const freshQuota = await fetchCreationQuota();
+      if (freshQuota) {
+        setQuota(freshQuota);
+        if (!freshQuota.can_create) {
+          setShowTokenWarning(true);
+          setIsSubmitting(false);
+          return;
         }
-      );
-
-      if (deductError || !success) {
-        toast.error('Token deduction failed.');
-        setIsSubmitting(false);
-        return;
+      } else {
+        // Quota function unavailable (e.g. migration not applied yet): fall back to the old token check.
+        const { data: profile, error: profileError } = await supabase.from('profiles').select('tokens').eq('id', user.id).maybeSingle();
+        if (profileError) throw profileError;
+        if ((profile?.tokens ?? 0) < GREETING_CREATE_COST_HINT) {
+          setShowTokenWarning(true);
+          setIsSubmitting(false);
+          return;
+        }
       }
-
-      // 🔹 3️⃣ Generate unique short code
-      const shortCode = await generateUniqueShortCode();
 
       const baseUrl =
         import.meta.env.PROD && import.meta.env.VITE_APP_URL
           ? import.meta.env.VITE_APP_URL
           : window.location.origin;
 
-      const shareLink = `${baseUrl}/g/${shortCode}`;
-
-      // ===== UPLOAD IMAGES =====
-      const uploadedImageUrls: string[] = [];
-
-      for (const file of images) {
-        const filePath = `${shortCode}/${crypto.randomUUID()}-${file.name}`;
-
-        const { error } = await supabase.storage
-          .from("greeting-images")
-          .upload(filePath, file);
-
-        if (error) throw error;
-
-        const { data } = supabase.storage
-          .from("greeting-images")
-          .getPublicUrl(filePath);
-
-        uploadedImageUrls.push(data.publicUrl);
-      }
-
-      // ===== UPLOAD MUSIC =====
-      let musicUrl: string | null = null;
-
-      if (musicFile) {
-        const musicPath = `${shortCode}/${crypto.randomUUID()}-${musicFile.name}`;
-
-        const { error } = await supabase.storage
-          .from("greeting-music")
-          .upload(musicPath, musicFile);
-
-        if (error) throw error;
-
-        const { data } = supabase.storage
-          .from("greeting-music")
-          .getPublicUrl(musicPath);
-
-        musicUrl = data.publicUrl;
-      }
-
-      // ===== DATABASE INSERT =====
-      const { error: dbError } = await supabase.from("greetings").insert({
-        user_id: user.id,
-        short_code: shortCode,
-        occasion: currentOccasion?.id,
-        title: formData.title,
-        recipient_name: formData.recipientName,
-        sender_name: formData.senderName,
-        messages: filteredMessages,
-        images: uploadedImageUrls,
-        music_url: musicUrl,
-        password: formData.password || null,
-        expires_at: expiresAt.toISOString(),
-        share_link: shareLink,
-        is_active: true,
-        views_count: 0,
-      });
-
-      if (dbError) throw dbError;
-
-      // Save to localStorage for offline access
-      const greetingData: GreetingData = {
-        id: shortCode,
-        occasion: currentOccasion?.id || 'birthday',
-        title: formData.title,
-        recipientName: formData.recipientName,
-        senderName: formData.senderName,
-        messages: filteredMessages,
-        images: uploadedImageUrls,
-        musicUrl: musicUrl || undefined,
-        password: formData.password || undefined,
-        createdAt: new Date(),
+      // ===== UPLOAD MEDIA (nothing is charged yet) =====
+      const uploadFolder = generateShortCode();
+      const uploaded: { bucket: string; path: string }[] = [];
+      const cleanupUploads = async () => {
+        // Best effort: do not leave orphaned files behind when the save fails.
+        for (const u of uploaded) {
+          try { await supabase.storage.from(u.bucket).remove([u.path]); } catch { /* ignore */ }
+        }
       };
 
-      localStorage.setItem(`greeting-${shortCode}`, JSON.stringify(greetingData));
+      try {
+        const uploadedImageUrls: string[] = [];
+        for (const file of images) {
+          const filePath = `${uploadFolder}/${crypto.randomUUID()}-${file.name}`;
+          const { error } = await supabase.storage.from("greeting-images").upload(filePath, file);
+          if (error) throw error;
+          uploaded.push({ bucket: "greeting-images", path: filePath });
+          uploadedImageUrls.push(supabase.storage.from("greeting-images").getPublicUrl(filePath).data.publicUrl);
+        }
 
-      setGeneratedLink(shareLink);
-      toast.success("Greeting created successfully!");
+        let musicUrl: string | null = null;
+        if (musicFile) {
+          const musicPath = `${uploadFolder}/${crypto.randomUUID()}-${musicFile.name}`;
+          const { error } = await supabase.storage.from("greeting-music").upload(musicPath, musicFile);
+          if (error) throw error;
+          uploaded.push({ bucket: "greeting-music", path: musicPath });
+          musicUrl = supabase.storage.from("greeting-music").getPublicUrl(musicPath).data.publicUrl;
+        }
+
+        // ===== ATOMIC SAVE + CHARGE =====
+        const idempotencyKey = newIdempotencyKey();
+        let created: { id: string; short_code: string; balance: number } | null = null;
+        let shareLink = '';
+        // A short-code collision is rejected BEFORE any charge, so retrying with a new code is safe.
+        for (let attempt = 0; attempt < 5 && !created; attempt++) {
+          const shortCode = generateShortCode();
+          shareLink = `${baseUrl}/g/${shortCode}`;
+          try {
+            created = await createGreeting(
+              {
+                short_code: shortCode,
+                occasion: currentOccasion?.id,
+                title: formData.title,
+                recipient_name: formData.recipientName,
+                sender_name: formData.senderName,
+                messages: filteredMessages,
+                images: uploadedImageUrls,
+                music_url: musicUrl,
+                expires_at: expiresAt.toISOString(),
+                share_link: shareLink,
+                animation_id: animationId,
+                ...(replyTo ? { reply_to: replyTo.code } : {}),
+              },
+              formData.password.trim() || null,
+              idempotencyKey,
+            );
+          } catch (err) {
+            if (err instanceof CreateGreetingError && err.code === 'short_code_taken') continue;
+            throw err;
+          }
+        }
+        if (!created) throw new CreateGreetingError('short_code_taken');
+
+        // Persist the full three-layer selection. Cosmetic, so a failure never breaks creation.
+        try {
+          await setGreetingAnimationConfig(
+            created.id,
+            serializeAnimationConfig({ scene: animationId, ...animationExtras }),
+          );
+        } catch {
+          /* keep the greeting even if the animation preferences could not be stored */
+        }
+
+        setGeneratedLink(`${baseUrl}/g/${created.short_code}`);
+        toast.success("Greeting created successfully!");
+      } catch (err) {
+        await cleanupUploads();
+        throw err;
+      }
 
     } catch (error) {
+      // A failed edit must not leave the just-uploaded files behind.
+      for (const u of editUploads) {
+        try { await supabase.storage.from(u.bucket).remove([u.path]); } catch { /* best effort */ }
+      }
       console.error("Error creating greeting:", error);
-      toast.error("Failed to create greeting. Please try again.");
+      if (error instanceof CreateGreetingError && error.code === 'insufficient_tokens') {
+        setShowTokenWarning(true);
+      } else if (error instanceof CreateGreetingError && error.code === 'invalid_expiry') {
+        toast.error("Please choose an expiry date in the future.");
+      } else if (error instanceof CreateGreetingError && error.code === 'invalid_password') {
+        toast.error("That password is too long. Please use 100 characters or fewer.");
+      } else if (error instanceof CreateGreetingError && error.code === 'invalid_messages') {
+        toast.error("Each message must be between 1 and 500 characters, with at most 5 messages.");
+      } else if (error instanceof CreateGreetingError && error.code === 'invalid_images') {
+        toast.error("One of the images was not accepted. Please use up to 5 images and try again.");
+      } else if (error instanceof CreateGreetingError && error.code === 'invalid_text_fields') {
+        toast.error("Please check the title and both names (up to 100 characters each).");
+      } else if (isEditing) {
+        // The content update and the password/animation updates are separate calls, so do not claim
+        // that nothing changed. This only appears when a save genuinely failed.
+        toast.error("Some changes could not be saved. Please review the fields and try again.");
+      } else {
+        // Creation is atomic: a failure means nothing was saved and nothing was charged.
+        toast.error("Failed to create greeting. You were not charged. Please try again.");
+      }
       setIsSubmitting(false);
     }
   };
@@ -554,14 +530,14 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
   const handleCopyLink = async () => {
     if (!generatedLink) return;
 
-    try {
-      await navigator.clipboard.writeText(generatedLink);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-      toast.success("Link copied to clipboard!");
-    } catch {
+    const ok = await copyText(generatedLink);
+    if (!ok) {
       toast.error("Failed to copy link");
+      return;
     }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+    toast.success("Link copied to clipboard!");
   };
 
   const handleNativeShare = async () => {
@@ -586,17 +562,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
   // Generate share URLs
   const getShareUrls = () => {
     if (!generatedLink) return { whatsapp: '', telegram: '', email: '' };
-
-    const encodedLink = encodeURIComponent(generatedLink);
-    const shareMessage = encodeURIComponent(
-      `Hey Dear ${formData.recipientName} ❤️\n\nI made something special just for you, and it's more than just a message…\n\nIt's a little surprise filled with memories, smiles, and a message from my heart.\n\nOpen it here:\n${generatedLink}\n\nI hope it brightens your day, makes you smile, and reminds you how special you truly are ✨`
-    );
-
-    return {
-      whatsapp: `https://wa.me/?text=${shareMessage}`,
-      telegram: `https://t.me/share/url?url=${encodedLink}&text=${shareMessage}`,
-      email: `mailto:?subject=A Special Greeting For You 💌&body=${shareMessage}`,
-    };
+    return buildShareUrls(generatedLink, formData.recipientName);
   };
 
   const shareUrls = getShareUrls();
@@ -604,120 +570,16 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
   // ===== SUCCESS SCREEN =====
   if (generatedLink) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-6 px-3 sm:py-8 sm:px-4 flex items-center justify-center">
-        <div className="max-w-md w-full glass-card rounded-2xl p-5 sm:p-8 text-center space-y-5 sm:space-y-6 animate-fade-up">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-gradient-to-br from-primary to-coral rounded-full flex items-center justify-center">
-            <Check className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
-          </div>
-          
-          <div>
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
-              Your Greeting is Ready! 🎉
-            </h2>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Share this unique link with your loved one
-            </p>
-          </div>
-
-          <div className="bg-muted/50 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <Input
-              value={generatedLink}
-              readOnly
-              className="flex-1 bg-transparent border-0 text-center font-mono text-xs sm:text-sm"
-            />
-            <Button
-              onClick={handleCopyLink}
-              variant="gradient"
-              size="sm"
-              className="w-full sm:w-auto shrink-0"
-            >
-              {copied ? (
-                <span className="flex items-center gap-2">
-                  <Check className="w-4 h-4" />
-                  Copied!
-                </span>
-              ) : (
-                <span className="flex items-center gap-2">
-                  <Copy className="w-4 h-4" />
-                  Copy Link
-                </span>
-              )}
-            </Button>
-          </div>
-
-          <div className="text-sm text-muted-foreground">
-            <p>Expires on: {expiresAt && format(expiresAt, 'PPP')}</p>
-          </div>
-
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-muted-foreground">
-              Share your creation with loved ones!
-            </p>
-
-            <div className="flex justify-center gap-3 flex-wrap">
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={handleNativeShare}
-                title="Share"
-              >
-                <Send className="w-5 h-5" />
-              </Button>
-
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => window.open(shareUrls.email, "_blank")}
-                title="Share via Email"
-              >
-                <Mail className="w-5 h-5" />
-              </Button>
-
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => window.open(shareUrls.whatsapp, "_blank")}
-                title="Share via WhatsApp"
-              >
-                <MessageCircle className="w-5 h-5 text-green-500" />
-              </Button>
-
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => window.open(shareUrls.telegram, "_blank")}
-                title="Share via Telegram"
-              >
-                <SendHorizontal className="w-5 h-5 text-sky-500" />
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col sm:flex-row gap-3">
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={onBack}
-              >
-                Create Another
-              </Button>
-
-              <Button
-                variant="gradient"
-                className="flex-1"
-                onClick={() => window.open(generatedLink, "_blank")}
-              >
-                Preview
-              </Button>
-            </div>
-
-            <p className="text-xs text-red-600 font-semibold">
-              NOTE: This link cannot be recovered if it is lost, so please save it somewhere safe or share it quickly.
-            </p>
-          </div>
-        </div>
-      </div>
+      <SuccessScreen
+        expiresAt={expiresAt}
+        generatedLink={generatedLink}
+        copied={copied}
+        shareUrls={shareUrls}
+        handleCopyLink={handleCopyLink}
+        handleNativeShare={handleNativeShare}
+        onBack={onBack}
+        replyToName={replyTo ? (loadReplyContext(replyTo.code)?.senderName ?? 'the sender') : undefined}
+      />
     );
   }
 
@@ -735,397 +597,53 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
 
   // ===== TOKEN WARNING MODAL =====
   if (showTokenWarning) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-4 px-3 sm:py-8 sm:px-4 flex items-center justify-center">
-        <div className="max-w-md w-full glass-card rounded-2xl p-6 sm:p-8 text-center animate-fade-up">
-          <div className="w-16 h-16 mx-auto mb-5 bg-gradient-to-br from-amber-100 to-amber-200 rounded-full flex items-center justify-center">
-            <Sparkles className="w-8 h-8 text-amber-600" />
-          </div>
-          
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
-            Unlock Premium Features
-          </h2>
-          
-          <p className="text-muted-foreground mb-6 text-sm sm:text-base leading-relaxed">
-            Creating beautiful greetings is our passion, and we'd love to offer you the best experience! 
-            Upgrade to our Premium Plan to continue creating magical moments for your loved ones.
-          </p>
-
-          <div className="bg-amber-50/50 rounded-xl p-4 mb-6">
-            <p className="text-sm font-medium text-amber-800">
-              🎁 Get 100 tokens to create your first greeting!
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <Button
-              onClick={() => navigate('/premium')}
-              variant="gradient"
-              className="w-full py-3"
-            >
-              Upgrade to Premium
-            </Button>
-            
-            <Button
-              onClick={() => {
-                setShowTokenWarning(false);
-                onBack();
-              }}
-              variant="outline"
-              className="w-full"
-            >
-              Maybe Later
-            </Button>
-          </div>
-        </div>
-      </div>
-    );
+    return <TokenWarningScreen onBack={onBack} onClose={() => setShowTokenWarning(false)} nextResetAt={quota?.next_reset_at} />;
   }
 
   // ===== MAIN FORM =====
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 py-4 px-3 sm:py-8 sm:px-4">
+      <AdRailsLayout>
       <div className="max-w-2xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-8">
-          <Button variant="ghost" onClick={onBack} className="group shrink-0 px-2 sm:px-4">
-            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5 sm:mr-2 group-hover:-translate-x-1 transition-transform" />
-            <span className="hidden sm:inline">Back</span>
-          </Button>
-          <div className="flex-1 text-center">
-            <span className="text-3xl sm:text-4xl">{currentOccasion?.icon}</span>
-            <h2 className="text-lg sm:text-2xl font-display font-bold text-foreground mt-1 sm:mt-2">
-              {isEditing ? 'Edit Greeting' : `Create ${currentOccasion?.name} Greeting`}
-            </h2>
-          </div>
-          <div className="w-10 sm:w-20" />
-        </div>
+        <FormHeader isEditing={isEditing} currentOccasion={currentOccasion} onBack={onBack} />
+        {replyTo && !isEditing && (
+          <p className="mb-4 rounded-xl bg-primary/10 px-4 py-3 text-center text-sm font-medium text-foreground" data-testid="reply-banner">
+            You&apos;re sending this greeting back{loadReplyContext(replyTo.code)?.senderName ? ` to ${loadReplyContext(replyTo.code)?.senderName}` : ''}. The original greeting is not changed.
+          </p>
+        )}
+
+        {/* Mobile banner: reserved area above the editor, in normal flow (never sticky/floating) */}
+        <MobileAdBanner className="mb-4" />
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-          {/* Title */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up">
-            <div>
-              <Label htmlFor="title" className="text-sm sm:text-base font-medium">
-                Greeting Title ✨
-              </Label>
-              <Input
-                id="title"
-                value={formData.title}
-                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-                placeholder="Enter a beautiful title..."
-                className="mt-2 h-10 sm:h-12 text-base sm:text-lg"
-              />
-            </div>
-          </div>
+          <TitleSection formData={formData} setFormData={setFormData} />
 
-          {/* Names */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '100ms' }}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              <div>
-                <Label htmlFor="senderName" className="text-sm sm:text-base font-medium">
-                  Your Name 💕 *
-                </Label>
-                <Input
-                  id="senderName"
-                  value={formData.senderName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, senderName: e.target.value }))}
-                  placeholder="Your Name"
-                  className="mt-2 h-10 sm:h-11"
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="recipientName" className="text-sm sm:text-base font-medium">
-                  Recipient Name 💖 *
-                </Label>
-                <Input
-                  id="recipientName"
-                  value={formData.recipientName}
-                  onChange={(e) => setFormData(prev => ({ ...prev, recipientName: e.target.value }))}
-                  placeholder="Who is this for?"
-                  className="mt-2 h-10 sm:h-11"
-                  required
-                />
-              </div>
-            </div>
-          </div>
+          <NamesSection formData={formData} setFormData={setFormData} />
 
-          {/* Messages */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '150ms' }}>
-            <div className="flex items-center justify-between flex-wrap gap-2">
-              <Label className="text-sm sm:text-base font-medium">
-                Your Messages 💌 * (max 5)
-              </Label>
-              {messages.length < 5 && (
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={addMessage}
-                  className="text-primary hover:text-primary/80 text-xs sm:text-sm"
-                >
-                  <Plus className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
-                  Add
-                </Button>
-              )}
-            </div>
-            
-            <div className="space-y-3 sm:space-y-4">
-              {messages.map((msg, index) => (
-                <div key={index} className="relative group">
-                  <div className="flex items-start gap-2">
-                    <div className={cn(
-                      "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-medium",
-                      "bg-gradient-to-br from-primary to-coral text-white"
-                    )}>
-                      {index + 1}
-                    </div>
-                    <div className="flex-1">
-                      <Textarea
-                        value={msg}
-                        onChange={(e) => updateMessage(index, e.target.value)}
-                        placeholder={`Write your ${index === 0 ? 'heartfelt' : 'next'} message here...`}
-                        className="min-h-[80px] sm:min-h-[100px] resize-none text-sm sm:text-base"
-                        maxLength={500}
-                      />
-                      <div className="flex justify-end mt-1">
-                        <span className={cn(
-                          "text-xs",
-                          msg.length >= 450 ? "text-amber-500" : "",
-                          msg.length >= 500 ? "text-red-500 font-medium" : "text-muted-foreground"
-                        )}>
-                          {msg.length} / 500
-                        </span>
-                      </div>
-                    </div>
-                    {messages.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeMessage(index)}
-                        className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive/80 p-1 sm:p-2"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-            
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Each message will animate separately with beautiful slide effects
-            </p>
-          </div>
+          <MessagesSection messages={messages} addMessage={addMessage} removeMessage={removeMessage} updateMessage={updateMessage} />
 
-          {/* Images */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '200ms' }}>
-            <Label className="text-sm sm:text-base font-medium flex items-center gap-2">
-              <ImageIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-              Upload Images 📸 (max 5) *
-            </Label>
-            
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 sm:gap-4">
-              {imagePreview.map((img, index) => (
-                <div key={index} className="relative aspect-square rounded-lg sm:rounded-xl overflow-hidden group shadow-lg">
-                  <img src={img} alt={`Upload ${index + 1}`} className="w-full h-full object-cover"/>
-                  <div className="absolute inset-0 bg-black/40 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" />
-                  <button
-                    type="button"
-                    onClick={() => removeImage(index)}
-                    className="absolute top-1 right-1 sm:top-2 sm:right-2 w-5 h-5 sm:w-7 sm:h-7 bg-destructive text-white rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-lg"
-                  >
-                    <X className="w-3 h-3 sm:w-4 sm:h-4" />
-                  </button>
-                  <div className="absolute bottom-1 left-1 sm:bottom-2 sm:left-2 px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-full bg-black/50 text-white text-[10px] sm:text-xs">
-                    {index + 1}
-                  </div>
-                </div>
-              ))}
-              
-              {images.length + existingImages.length < 5 && (
-                <label className="aspect-square rounded-lg sm:rounded-xl border-2 border-dashed border-primary/30 flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300 group p-2">
-                  <Upload className="w-5 h-5 sm:w-8 sm:h-8 text-muted-foreground mb-1 sm:mb-2 group-hover:text-primary transition-colors" />
-                  <span className="text-[10px] sm:text-sm text-muted-foreground group-hover:text-primary transition-colors text-center">Add Photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={handleImageUpload}
-                    className="hidden"
-                  />
-                </label>
-              )}
-            </div>
-            
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Images will be shown in a beautiful Ken Burns slideshow
-            </p>
-          </div>
+          {/* Middle-of-form 300x50 placement. Renders nothing until the owner configures its own Adsterra key + URL. */}
+          <AdSlot unitId="formMiddle300x50" className="py-1" />
 
-          {/* Music Upload */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '250ms' }}>
-            <Label className="text-sm sm:text-base font-medium flex items-center gap-2">
-              <Music className="w-4 h-4 sm:w-5 sm:h-5" />
-              Background Music 🎵
-            </Label>
-            
-            {musicFile ? (
-              <div className="flex items-center gap-2 sm:gap-3 p-3 sm:p-4 bg-muted/50 rounded-lg sm:rounded-xl">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-gradient-to-br from-primary to-coral rounded-full flex items-center justify-center shrink-0">
-                  <Music className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium truncate text-sm sm:text-base">{musicFile.name}</p>
-                  <p className="text-xs sm:text-sm text-muted-foreground">
-                    {(musicFile.size / (1024 * 1024)).toFixed(2)} MB
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={removeMusicFile}
-                  className="text-destructive hover:text-destructive/80 p-1 sm:p-2"
-                >
-                  <X className="w-4 h-4" />
-                </Button>
-              </div>
-            ) : (
-              <label className="flex flex-col items-center justify-center p-5 sm:p-8 border-2 border-dashed border-primary/30 rounded-lg sm:rounded-xl cursor-pointer hover:border-primary hover:bg-primary/5 transition-all duration-300 group">
-                <Upload className="w-8 h-8 sm:w-10 sm:h-10 text-muted-foreground mb-2 sm:mb-3 group-hover:text-primary transition-colors" />
-                <span className="text-sm sm:text-base font-medium text-muted-foreground group-hover:text-primary transition-colors text-center">
-                  Upload Music File
-                </span>
-                <span className="text-xs sm:text-sm text-muted-foreground mt-1 text-center">
-                  MP3, WAV, OGG (max 10MB)
-                </span>
-                <input
-                  type="file"
-                  accept="audio/*"
-                  onChange={handleMusicUpload}
-                  className="hidden"
-                />
-              </label>
-            )}
-            
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Music starts automatically when the envelope opens!
-            </p>
-          </div>
+          <AnimationSection animationId={animationId} setAnimationId={setAnimationId} extras={animationExtras} setExtras={setAnimationExtras} currentOccasion={currentOccasion} />
 
-          {/* Expiry Date */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '300ms' }}>
-            <Label className="text-sm sm:text-base font-medium flex items-center gap-2">
-              <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
-              Expiry Date 📅 *
-            </Label>
-            
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal h-10 sm:h-12 text-sm sm:text-base",
-                    !expiresAt && "text-muted-foreground"
-                  )}
-                >
-                  <Calendar className="mr-2 h-4 w-4 shrink-0" />
-                  <span className="truncate">
-                    {expiresAt ? format(expiresAt, "PPP") : "Select expiry date"}
-                  </span>
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
-                <CalendarComponent
-                  mode="single"
-                  selected={expiresAt}
-                  onSelect={setExpiresAt}
-                  disabled={(date) => date < new Date()}
-                  initialFocus
-                  className="p-3 pointer-events-auto"
-                />
-              </PopoverContent>
-            </Popover>
-            
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              The greeting link will no longer work after this date
-            </p>
-          </div>
+          <ImagesSection images={images} imagePreview={imagePreview} existingImages={existingImages} handleImageUpload={handleImageUpload} removeImage={removeImage} />
 
-          {/* Password Protection */}
-          <div className="glass-card rounded-xl sm:rounded-2xl p-4 sm:p-6 space-y-3 sm:space-y-4 animate-fade-up" style={{ animationDelay: '350ms' }}>
-            <Label htmlFor="password" className="text-sm sm:text-base font-medium flex items-center gap-2">
-              <Lock className="w-4 h-4 sm:w-5 sm:h-5" />
-              Password Protection 🔐 (optional)
-            </Label>
-            <Input
-              id="password"
-              type="password"
-              value={formData.password}
-              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
-              placeholder="Set a password for privacy"
-              className="mt-2 h-10 sm:h-11"
-            />
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Only people with the password can view your greeting
-            </p>
-          </div>
+          <MusicSection musicFile={musicFile} handleMusicUpload={handleMusicUpload} removeMusicFile={removeMusicFile} />
 
-          {/* Submit Button - Full Width */}
-          <div className="animate-fade-up" style={{ animationDelay: '400ms' }}>
-            <Button
-              type="submit"
-              variant="gradient"
-              size="xl"
-              className="w-full shadow-xl text-base sm:text-lg py-4 sm:py-5"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? (
-                <span className="flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>Creating Magic...</span>
-                </span>
-              ) : (
-                <span className="flex items-center justify-center gap-2">
-                  <Send className="w-4 h-4 sm:w-5 sm:h-5" />
-                  <span>Generate Shareable Link</span>
-                </span>
-              )}
-            </Button>
-          </div>
+          <ExpirySection expiresAt={expiresAt} setExpiresAt={setExpiresAt} />
+
+          <PasswordSection formData={formData} setFormData={setFormData} isEditing={isEditing} hasExistingPassword={hasExistingPassword} removePassword={removePassword} setRemovePassword={setRemovePassword} />
+
+          <SubmitSection isSubmitting={isSubmitting} hint={isEditing ? 'Editing is free. It never uses a creation or tokens.' : describeNextSource(quota)} />
+
         </form>
 
-        {/* Footer */}
-        <footer className="mt-8 pt-6 border-t border-border/30">
-          <div className="max-w-5xl mx-auto">
-            {/* Footer Links */}
-            <div className="flex flex-wrap justify-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-              <a href="/" className="font-semibold text-primary hover:underline">Home</a>
-              <a href="/about" className="font-semibold text-primary hover:underline">About Us</a>
-              <a href="/contact" className="font-semibold text-primary hover:underline">Contact Us</a>
-              <a href="/terms" className="font-semibold text-primary hover:underline">Terms & Conditions</a>
-              <a href="/privacy" className="font-semibold text-primary hover:underline">Privacy Policy</a>
-              <a href="/information" className="font-semibold text-primary hover:underline">Information</a>
-              <a href="/premium" className="font-semibold text-primary hover:underline">Premium Plan</a>
-            </div>
+        <FormFooter />
 
-            <div className="my-6 border-t border-border" />
-
-            {/* Copyright */}
-            <div className="text-center">
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                Made with ❤️ for Special Moments
-              </p>
-              <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground/60">
-                © {new Date().getFullYear()} Special Wishes. All rights reserved.
-              </p>
-            </div>
-          </div>
-        </footer>
       </div>
+      </AdRailsLayout>
     </div>
   );
 };

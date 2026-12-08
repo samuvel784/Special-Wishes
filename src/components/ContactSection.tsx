@@ -8,7 +8,7 @@ import {
 
 export const ContactSection = () => {
   return (
-    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-gray-800 dark:to-gray-900">
+    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-slate-800 dark:to-slate-900">
       <CardHeader>
         <div className="flex items-center gap-4">
           <img
@@ -25,7 +25,7 @@ export const ContactSection = () => {
         </div>
       </CardHeader>
 
-      <CardContent className="flex flex-col justify-between text-gray-700 dark:text-gray-300">
+      <CardContent className="flex flex-col justify-between text-foreground/80">
         <div className="space-y-5">
 
           <p>

@@ -72,6 +72,62 @@
     --sidebar-ring: 350 82% 55%;
   }
 
+  /* Dark theme. Same token names, so every component that already uses
+     bg-background / text-foreground / border-border follows automatically. */
+  .dark {
+    --background: 260 25% 7%;
+    --foreground: 40 30% 95%;
+
+    --card: 260 22% 10%;
+    --card-foreground: 40 30% 95%;
+
+    --popover: 260 24% 9%;
+    --popover-foreground: 40 30% 95%;
+
+    --primary: 350 78% 66%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 260 18% 17%;
+    --secondary-foreground: 40 25% 92%;
+
+    --muted: 260 16% 15%;
+    --muted-foreground: 40 12% 68%;
+
+    --accent: 35 80% 58%;
+    --accent-foreground: 260 25% 8%;
+
+    --destructive: 0 65% 55%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 260 15% 22%;
+    --input: 260 15% 22%;
+    --ring: 350 78% 66%;
+
+    --rose-gold: 350 40% 60%;
+    --champagne: 40 18% 30%;
+    --coral: 15 70% 55%;
+    --blush: 350 25% 20%;
+    --gold: 38 85% 55%;
+    --cream: 260 18% 12%;
+
+    --gradient-card: linear-gradient(180deg, #17121f 0%, #120e19 100%);
+    --gradient-hero: linear-gradient(135deg, #1b1020 0%, #150f1d 50%, #120d1a 100%);
+    --gradient-envelope: linear-gradient(180deg, #3a2a12 0%, #2a1e0c 100%);
+
+    --shadow-soft: 0 4px 20px -4px rgba(0, 0, 0, 0.5);
+    --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.4);
+    --shadow-elevated: 0 10px 40px -10px rgba(0, 0, 0, 0.55);
+
+    --sidebar-background: 260 24% 9%;
+    --sidebar-foreground: 40 30% 95%;
+    --sidebar-primary: 350 78% 66%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 260 18% 17%;
+    --sidebar-accent-foreground: 40 25% 92%;
+    --sidebar-border: 260 15% 22%;
+    --sidebar-ring: 350 78% 66%;
+  }
+
   * {
     @apply border-border;
   }
@@ -110,11 +166,11 @@
 @layer components {
   /* Preserving your Component Classes */
   .glass {
-    @apply bg-white/60 backdrop-blur-xl border border-white/30;
+    @apply bg-white/60 dark:bg-slate-900/50 backdrop-blur-xl border border-white/30 dark:border-white/10;
   }
 
   .glass-card {
-    @apply bg-white/80 backdrop-blur-2xl border border-white/40 shadow-card;
+    @apply bg-white/80 dark:bg-slate-900/70 backdrop-blur-2xl border border-white/40 dark:border-white/10 shadow-card;
   }
 
   .text-gradient {
@@ -214,7 +270,7 @@
 
 @layer components {
   .glass-card {
-    @apply bg-white/70 backdrop-blur-xl border border-white/40 shadow-xl rounded-3xl;
+    @apply bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/40 dark:border-white/10 shadow-xl rounded-3xl;
   }
 
   .text-gradient {
@@ -928,4 +984,85 @@
 
 .font-caveat {
   font-family: 'Caveat', cursive;
+}
+
+
+/* ---------------------------------------------------------------
+   Accessibility baseline
+   - Visible keyboard focus everywhere (components may still override it)
+   - Respect the OS "reduce motion" setting for CSS animations/transitions.
+     (Canvas animations handle this separately: they render a still frame.)
+   --------------------------------------------------------------- */
+:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme utilities                                                     */
+/* ------------------------------------------------------------------ */
+
+@layer utilities {
+  .card-hover {
+    @apply transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl motion-reduce:transform-none motion-reduce:transition-none;
+  }
+}
+
+/* Text selection picks up the brand colour instead of the browser default. */
+::selection {
+  background-color: hsl(var(--primary) / 0.28);
+  color: hsl(var(--foreground));
+}
+
+/* Greeting artwork is a fixed light illustration. Under the dark theme this
+   scope restores the light tokens so envelopes, letters and slideshows keep
+   their original contrast while the site chrome stays dark. */
+.greeting-light {
+  color-scheme: light;
+}
+
+.dark .greeting-light {
+  color-scheme: light;
+
+  --background: 0 0% 100%;
+  --foreground: 210 20% 15%;
+  --card: 0 0% 98%;
+  --card-foreground: 210 20% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 210 20% 15%;
+  --primary: 350 82% 55%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 340 60% 96%;
+  --secondary-foreground: 210 20% 25%;
+  --muted: 210 10% 96%;
+  --muted-foreground: 210 10% 45%;
+  --accent: 35 90% 55%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 0 84% 60%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 210 15% 90%;
+  --input: 210 15% 90%;
+  --ring: 350 82% 55%;
+
+  --rose-gold: 350 45% 70%;
+  --champagne: 40 30% 92%;
+  --coral: 15 85% 65%;
+  --blush: 350 40% 95%;
+  --gold: 38 90% 55%;
+  --cream: 40 20% 97%;
+
+  --gradient-card: linear-gradient(180deg, #ffffff 0%, #fafafa 100%);
+  --gradient-hero: linear-gradient(135deg, #fff1f2 0%, #fce7f3 50%, #faf5ff 100%);
+  --gradient-envelope: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

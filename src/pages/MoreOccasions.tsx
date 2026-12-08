@@ -5,24 +5,50 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import { mainOccasions, moreOccasions, Occasion } from "@/types/greeting";
+import type { User } from "@supabase/supabase-js";
+import { applyPageMeta } from "@/lib/pageMeta";
 
 const MoreOccasions = () => {
   const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [showAuthPopup, setShowAuthPopup] = useState(false);
 
   // Combine all occasions (excluding main page ones)
   const allOccasions = [...mainOccasions, ...moreOccasions];
 
-  // Check auth on mount
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data?.user ?? null);
+    applyPageMeta({
+      title: "All Occasions",
+      description: "Browse every occasion Special Wishes supports, from birthdays to festivals and everyday kindness.",
+      url: `${window.location.origin}/more`,
     });
   }, []);
 
-  const handleOccasionClick = (occasion: Occasion) => {
-    if (!user) {
+  // Check auth on mount
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getUser().then(({ data }) => {
+      if (!active) return;
+      setUser(data?.user ?? null);
+      setAuthChecked(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleOccasionClick = async (occasion: Occasion) => {
+    // `user` is null both while the session loads and when nobody is signed in. Waiting for the
+    // first check avoids showing "Login Required" to a signed-in visitor who clicked quickly.
+    let current = user;
+    if (!authChecked) {
+      const { data } = await supabase.auth.getUser();
+      current = data?.user ?? null;
+      setUser(current);
+      setAuthChecked(true);
+    }
+    if (!current) {
       setShowAuthPopup(true);
       return;
     }
@@ -30,9 +56,9 @@ const MoreOccasions = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-amber-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-xl border-b border-rose-100 sticky top-0 z-50">
+      <div className="bg-white/80 dark:bg-slate-950/70 backdrop-blur-xl border-b border-rose-100 dark:border-white/10 sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
@@ -40,7 +66,7 @@ const MoreOccasions = () => {
                 variant="ghost"
                 size="icon"
                 onClick={() => navigate("/")}
-                className="hover:bg-rose-100"
+                className="hover:bg-rose-100 dark:hover:bg-white/10"
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
@@ -88,7 +114,7 @@ const MoreOccasions = () => {
       {/* Auth Popup */}
       {showAuthPopup && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-xl">
+          <div className="bg-card text-card-foreground rounded-2xl p-6 max-w-sm w-full shadow-xl border border-border">
             <h3 className="text-xl font-display font-bold text-foreground mb-2">
               Login Required
             </h3>

@@ -8,7 +8,7 @@ import {
 
 export const PrivacySection = () => {
   return (
-    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-gray-800 dark:to-gray-900">
+    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-slate-800 dark:to-slate-900">
       <CardHeader>
         <div className="flex items-center gap-4">
           <img
@@ -23,7 +23,7 @@ export const PrivacySection = () => {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6 text-gray-700 dark:text-gray-300 text-sm leading-relaxed">
+      <CardContent className="space-y-6 text-foreground/80 text-sm leading-relaxed">
         
         {/* 1. Introduction */}
         <div>
@@ -68,7 +68,7 @@ export const PrivacySection = () => {
             <li>Uploaded images</li>
             <li>Uploaded music</li>
             <li>Expiry date</li>
-            <li>Password (if set)</li>
+            <li>Password, if set (stored only as a one-way hash; we cannot read it)</li>
           </ul>
 
           <h4 className="font-medium mt-3 text-blue-500">C. Payment Information</h4>
@@ -105,7 +105,7 @@ export const PrivacySection = () => {
             <li>Prevent fraud and abuse</li>
             <li>Comply with legal obligations</li>
           </ul>
-          <p className="mt-2 font-medium">We do NOT sell your personal data. Because... I'm lazy 🫩</p>
+          <p className="mt-2 font-medium">We do not sell your personal data.</p>
         </div>
 
         {/* 4. Google Sign-In */}
@@ -177,9 +177,8 @@ export const PrivacySection = () => {
           </h2>
           <p>
             We may use cookies to maintain login sessions and improve user
-            experience. You may disable cookies in your browser settings.
-            Then… I don't know how to track, so just chill and use the service 
-            without worrying about it 😎.
+            experience. You may disable cookies in your browser settings; some
+            features, such as staying signed in, will not work without them.
           </p>
         </div>
 
@@ -189,8 +188,9 @@ export const PrivacySection = () => {
             10. Third-Party Services
           </h2>
           <p>
-            We rely on Supabase (Database & Storage), Google (Authentication),
-            and Cashfree Payments (Payment processing). Each service has its own
+            We rely on Supabase (database and file storage), Google
+            (authentication and website analytics), Cashfree Payments (payment
+            processing), and Adsterra (advertising). Each service has its own
             privacy policy.
           </p>
         </div>
@@ -235,25 +235,22 @@ export const PrivacySection = () => {
           </h2>
           <p>
             Website: special-wishes-kohl.vercel.app
-
             <br />
-
-            For any further communication, kindly reach out through my portfolio
-
-
-            
-         {/* Social Buttons */}
-        <div className="flex flex-wrap justify-end gap-4 mt-8">
-         <a 
-          href="https://portfolio-beta-sam.vercel.app" 
-          target="_blank" 
-          rel="noopener noreferrer" 
-          className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
-           >
-          Contact via Portfolio
-        </a>
-        </div>
+            For any further communication, please reach out through the portfolio
+            link below or email samuvel072@gmail.com.
           </p>
+
+          {/* Social Buttons */}
+          <div className="flex flex-wrap justify-end gap-4 mt-8">
+            <a
+              href="https://portfolio-beta-sam.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
+            >
+              Contact via Portfolio
+            </a>
+          </div>
         </div>
 
       </CardContent>

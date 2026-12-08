@@ -7,21 +7,27 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from '@/lib/supabaseClient';
-import { useToast } from "@/hooks/use-toast";
+import { takeAfterAuth } from '@/lib/replyApi';
+import { applyPageMeta } from '@/lib/pageMeta';
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StarryBackground from '@/components/StarryBackground'; // ✅ Imported the background component
 
 const GoogleAuth = () => {
-  const { toast } = useToast();
   const navigate = useNavigate();
   const [isAgreed, setIsAgreed] = useState(false);
 
-  // ✅ If user is already logged in, redirect away
+  useEffect(() => {
+    applyPageMeta({ title: 'Sign in', noIndex: true });
+  }, []);
+
+  // ✅ If user is already logged in, leave this page — resuming an interrupted "Send a Greeting Back" if there is one.
+  // takeAfterAuth() is shared with PostAuthRedirect, so the reply flow is resumed exactly once, never lost to a race.
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       if (data.session) {
-        navigate("/");
+        navigate(takeAfterAuth() ?? "/", { replace: true });
       }
     });
   }, [navigate]);
@@ -35,18 +41,11 @@ const GoogleAuth = () => {
     });
 
     if (error) {
-      toast({
-        title: "Sign up failed",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast.error("Sign up failed", { description: error.message });
       return;
     }
 
-    toast({
-      title: "Redirecting to Google",
-      description: "Please complete sign in to continue",
-    });
+    toast("Redirecting to Google", { description: "Please complete sign in to continue" });
   };
 
   return (

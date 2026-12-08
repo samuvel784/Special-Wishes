@@ -1,10 +1,12 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { applyPageMeta } from "@/lib/pageMeta";
 
 const NotFound = () => {
   const location = useLocation();
 
   useEffect(() => {
+    applyPageMeta({ title: "Page not found", noIndex: true });
     console.error("404 Error: User attempted to access non-existent route:", location.pathname);
   }, [location.pathname]);
 

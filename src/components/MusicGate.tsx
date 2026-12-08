@@ -8,9 +8,10 @@
 // ✅ Uses StarryBackground
 
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
-import { Music, Play, VolumeX, Sparkles } from "lucide-react";
+import { Music, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import StarryBackground from "./StarryBackground";
+import { getBackgroundAudio, markStarted } from "@/lib/backgroundAudio";
 
 interface MusicGateProps {
   musicUrl?: string;
@@ -29,7 +30,6 @@ export default function MusicGate({
   const [fadeOut, setFadeOut] = useState(false);
   const [tick, setTick] = useState(0);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const volumeIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const redirectRef = useRef<NodeJS.Timeout | null>(null);
   const triggeredRef = useRef(false);
@@ -72,20 +72,18 @@ export default function MusicGate({
 
     if (musicUrl) {
       try {
-        const audio = new Audio(musicUrl);
-        audio.loop = true;
+        // The track is owned by a module-level singleton so it keeps playing after this gate
+        // unmounts, and the floating MusicPlayer can mute/stop the very same element.
+        const audio = getBackgroundAudio(musicUrl);
         audio.volume = 0;
-        audio.preload = "auto";
-
-        audioRef.current = audio;
 
         await audio.play();
+        markStarted(true);
 
         let vol = 0;
         volumeIntervalRef.current = setInterval(() => {
-          if (!audioRef.current) return;
-          vol = Math.min(vol + 0.02, 0.6);
-          audioRef.current.volume = vol;
+          vol = Math.min(vol + 0.05, 0.6);
+          audio.volume = vol;
 
           if (vol >= 0.6 && volumeIntervalRef.current) {
             clearInterval(volumeIntervalRef.current);
@@ -93,6 +91,7 @@ export default function MusicGate({
         }, 50);
       } catch {
         // Autoplay blocked - user will need to interact
+        markStarted(false);
       }
     }
 

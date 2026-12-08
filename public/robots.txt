@@ -10,5 +10,15 @@ Allow: /
 User-agent: facebookexternalhit
 Allow: /
 
+# Private app areas: no reason for crawlers to index these.
 User-agent: *
 Allow: /
+Disallow: /dashboard
+Disallow: /dashboard/edit/
+Disallow: /profile
+Disallow: /google-auth
+Disallow: /premium-success
+Disallow: /reply/
+Disallow: /view/
+
+Sitemap: https://special-wishes-kohl.vercel.app/sitemap.xml

@@ -6,15 +6,14 @@ import { useState, useEffect } from 'react';
 import StarryBackground from '@/components/StarryBackground';
 import { Lock, Eye, EyeOff, Sparkles, Shield, ArrowRight } from 'lucide-react';
 
+export type PasswordVerifyResult = 'ok' | 'wrong' | 'locked' | 'error';
+
 interface PasswordGateProps {
-  correctPassword: string;
-  onCorrectPassword: () => void;
+  /** Server-side verification (bcrypt in the database). The password is never compared in the browser. */
+  onVerify: (password: string) => Promise<PasswordVerifyResult>;
 }
 
-export default function PasswordGate({
-  correctPassword,
-  onCorrectPassword,
-}: PasswordGateProps) {
+export default function PasswordGate({ onVerify }: PasswordGateProps) {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -30,7 +29,16 @@ export default function PasswordGate({
 
   const pulse = Math.sin((tick * Math.PI) / 30);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const fail = (message: string) => {
+    setAttempts(prev => prev + 1);
+    setError(message);
+    setShaking(true);
+    setTimeout(() => setShaking(false), 500);
+    setPassword('');
+    setLoading(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const trimmedPassword = password.trim();
@@ -43,20 +51,12 @@ export default function PasswordGate({
     setLoading(true);
     setError('');
 
-    // ✅ LOCAL PASSWORD CHECK (GreetingView controls data)
-    if (trimmedPassword !== (correctPassword ?? '').trim()) {
-      setAttempts(prev => prev + 1);
-      setError('Incorrect password.');
-      setShaking(true);
-
-      setTimeout(() => setShaking(false), 500);
-      setPassword('');
-      setLoading(false);
-      return;
-    }
-
-    // ✅ SUCCESS → Let GreetingView change stage
-    onCorrectPassword();
+    // Server decides. On success the parent loads the greeting and replaces this screen.
+    const result = await onVerify(trimmedPassword);
+    if (result === 'ok') return;
+    if (result === 'wrong') return fail('Incorrect password.');
+    if (result === 'locked') return fail('Too many incorrect attempts. Please try again in a few minutes.');
+    return fail('Something went wrong. Please try again.');
   };
 
   return (
@@ -120,7 +120,7 @@ export default function PasswordGate({
           font-size: 1rem;
           font-family: 'DM Sans', sans-serif;
           outline: none;
-          transition: all 0.3s ease;
+          transition: transform 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
           box-sizing: border-box;
         }
         .input-field:focus {
@@ -145,7 +145,7 @@ export default function PasswordGate({
           cursor: pointer;
           position: relative;
           overflow: hidden;
-          transition: all 0.3s ease;
+          transition: transform 0.3s ease, opacity 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
           box-shadow: 0 8px 28px rgba(244,63,94,0.4);
           display: flex;
           align-items: center;
@@ -404,7 +404,7 @@ export default function PasswordGate({
               {loading ? (
                 <>
                   <div className="loader"/>
-                  <span style={{ position: 'relative', zIndex: 1 }}>Verifying...</span>
+                  <span style={{ position: 'relative', zIndex: 1 }}>Verifying…</span>
                 </>
               ) : (
                 <>

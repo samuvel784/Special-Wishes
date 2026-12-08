@@ -14,7 +14,6 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<'left' | 'right' | null>(null);
-  const [showPopup, setShowPopup] = useState(true);
   const [displayedIndex, setDisplayedIndex] = useState(0);
   const [isFadingIn, setIsFadingIn] = useState(false);
   const [currentProgress, setCurrentProgress] = useState(0);
@@ -23,6 +22,23 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   const isTransitioningRef = useRef(false);
   const currentIndexRef = useRef(0);
   const progressRef = useRef(0);
+
+  // Callbacks / timers. The parent may re-render on unrelated state (music, layout), which used to
+  // change onComplete's identity and restart the 6s progress interval from zero. Keeping the latest
+  // callback in a ref means the slideshow only restarts when the slide actually changes.
+  const onCompleteRef = useRef(onComplete);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+
+  const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoAdvanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Every pending timeout is cleared on unmount so nothing can set state on a gone slideshow.
+  useEffect(() => () => {
+    clearTimeout(transitionTimer.current ?? undefined);
+    clearTimeout(fadeTimer.current ?? undefined);
+    clearTimeout(autoAdvanceTimer.current ?? undefined);
+  }, []);
 
   // ── FIX: track each image's detected aspect ratio ──────────────────────────
   const [imageAspectRatio, setImageAspectRatio] = useState<number | null>(null);
@@ -61,11 +77,8 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     preloadAdjacent();
   }, [currentIndex, images]);
 
-  const [shownPopups, setShownPopups] = useState<Set<number>>(new Set());
-
   const isFirstImage = currentIndex === 0;
   const isLastImage = currentIndex === images.length - 1;
-
   // Sync refs with state
   useEffect(() => {
     isTransitioningRef.current = isTransitioning;
@@ -81,19 +94,6 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
     setImageAspectRatio(cached ?? null);
   }, [displayedIndex]);
   // ───────────────────────────────────────────────────────────────────────────
-
-  useEffect(() => {
-    if (!shownPopups.has(currentIndex)) {
-      setShowPopup(true);
-      setShownPopups(prev => {
-        const updated = new Set(prev);
-        updated.add(currentIndex);
-        return updated;
-      });
-      const timer = setTimeout(() => setShowPopup(false), 600);
-      return () => clearTimeout(timer);
-    }
-  }, [currentIndex, shownPopups]);
 
   // ── FIX: Progress-based auto-advance with loading bar dots ──────────────────
   // Timer resets when progressResetKey changes (on navigation)
@@ -122,25 +122,28 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
         const totalImages = images.length;
 
         if (!isTransitioningRef.current && currentIdx < totalImages - 1) {
+          // Guard synchronously so a second tick during the 400ms fade cannot queue another slide.
+          isTransitioningRef.current = true;
           setSwipeDirection('left');
           setIsTransitioning(true);
 
-          setTimeout(() => {
+          autoAdvanceTimer.current = setTimeout(() => {
             const nextIndex = currentIdx + 1;
             setCurrentIndex(nextIndex);
             setDisplayedIndex(nextIndex);
             setIsTransitioning(false);
+            isTransitioningRef.current = false;
             setSwipeDirection(null);
           }, 400);
         } else if (currentIdx >= totalImages - 1) {
           clearInterval(progressInterval);
-          onComplete();
+          onCompleteRef.current();
         }
       }
     }, TICK_INTERVAL);
 
     return () => clearInterval(progressInterval);
-  }, [images.length, onComplete, progressResetKey]);
+  }, [images.length, progressResetKey]);
   // ───────────────────────────────────────────────────────────────────────────
 
   // ── FIX: called when the <img> element finishes loading ────────────────────
@@ -162,47 +165,42 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
   };
   // ───────────────────────────────────────────────────────────────────────────
 
-  const handlePrevious = useCallback(() => {
-    if (isTransitioningRef.current || currentIndex === 0) return;
-    setSwipeDirection('right');
+  const goTo = useCallback((target: number, direction: 'left' | 'right') => {
+    if (isTransitioningRef.current) return;
+    if (target < 0 || target >= images.length) return;
+    // Set the ref immediately: state updates are async, so a fast double tap/keypress could otherwise
+    // start two transitions from the same index.
+    isTransitioningRef.current = true;
+    setSwipeDirection(direction);
     setIsTransitioning(true);
     setIsFadingIn(true);
-    
-    setTimeout(() => {
-      const newIndex = currentIndex - 1;
-      setCurrentIndex(newIndex);
-      setDisplayedIndex(newIndex);
+
+    clearTimeout(transitionTimer.current ?? undefined);
+    transitionTimer.current = setTimeout(() => {
+      setCurrentIndex(target);
+      setDisplayedIndex(target);
       setIsTransitioning(false);
+      isTransitioningRef.current = false;
       setSwipeDirection(null);
-      setTimeout(() => setIsFadingIn(false), 800);
+      clearTimeout(fadeTimer.current ?? undefined);
+      fadeTimer.current = setTimeout(() => setIsFadingIn(false), 800);
     }, 400);
-    
-    // Reset progress timer to start fresh
+
+    // Reset progress timer to start fresh for the new slide.
     setProgressResetKey(prev => prev + 1);
-  }, [currentIndex]);
+  }, [images.length]);
+
+  const handlePrevious = useCallback(() => {
+    goTo(currentIndex - 1, 'right');
+  }, [currentIndex, goTo]);
 
   const handleNext = useCallback(() => {
-    if (isTransitioningRef.current) return;
-    if (currentIndex >= images.length - 1) { 
-      onComplete(); 
-      return; 
+    if (currentIndex >= images.length - 1) {
+      onCompleteRef.current();
+      return;
     }
-    setSwipeDirection('left');
-    setIsTransitioning(true);
-    setIsFadingIn(true);
-    
-    setTimeout(() => {
-      const nextIndex = currentIndex + 1;
-      setCurrentIndex(nextIndex);
-      setDisplayedIndex(nextIndex);
-      setIsTransitioning(false);
-      setSwipeDirection(null);
-      setTimeout(() => setIsFadingIn(false), 800);
-    }, 400);
-
-    // Reset progress timer to start fresh
-    setProgressResetKey(prev => prev + 1);
-  }, [currentIndex, images.length, onComplete]);
+    goTo(currentIndex + 1, 'left');
+  }, [currentIndex, images.length, goTo]);
 
   // ── Keyboard navigation for accessibility ──────────────────────────────────
   useEffect(() => {
@@ -283,22 +281,8 @@ const ImageSlideshow = ({ images, onComplete }: ImageSlideshowProps) => {
             aria-label={`Image ${idx + 1} of ${images.length}`}
             tabIndex={0}
             onClick={() => {
-              if (idx !== currentIndex && !isTransitioning) {
-                setSwipeDirection(idx > currentIndex ? 'left' : 'right');
-                setIsTransitioning(true);
-                if (idx === currentIndex - 1) {
-                  setCurrentProgress(0);
-                  progressRef.current = 0;
-                } else if (idx > currentIndex) {
-                  progressRef.current = 0;
-                  setCurrentProgress(0);
-                }
-                setTimeout(() => {
-                  setCurrentIndex(idx);
-                  setDisplayedIndex(idx);
-                  setIsTransitioning(false);
-                  setSwipeDirection(null);
-                }, 400);
+              if (idx !== currentIndex && !isTransitioningRef.current) {
+                goTo(idx, idx > currentIndex ? 'left' : 'right');
               }
             }}
             onKeyDown={(e) => {

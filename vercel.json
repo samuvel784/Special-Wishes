@@ -19,7 +19,7 @@
       ]
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!ad-frame\\.).*)",
       "headers": [
         {
           "key": "X-Frame-Options",
@@ -32,6 +32,39 @@
         {
           "key": "X-XSS-Protection",
           "value": "1; mode=block"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'sha256-ZQ0glJ4+OsPwg8iis++ZRzhXRNWbI++1gYiaZvfO6ms=' https://sdk.cashfree.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co https://ui-avatars.com https://lh3.googleusercontent.com https://cdn.pixabay.com https://www.google-analytics.com https://www.googletagmanager.com; media-src 'self' blob: https://*.supabase.co https://cdn.pixabay.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.cashfree.com https://*.vercel.app https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; frame-src 'self' https://*.cashfree.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://*.cashfree.com; frame-ancestors 'none'"
+        }
+      ]
+    },
+    {
+      "source": "/ad-frame.(html|js)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'none'; script-src 'self' https://bicea.org; img-src https: data:; style-src 'unsafe-inline'; frame-src https:; connect-src https:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
         }
       ]
     }

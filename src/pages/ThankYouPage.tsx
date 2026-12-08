@@ -1,8 +1,13 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { SendGreetingBackButton } from "@/components/reply/SendGreetingBackButton";
+import { loadReplyContext } from "@/lib/replyApi";
 import "./thankyou.css";
 
 export default function ThankYouPage() {
+  const { shortCode: code } = useParams<{ shortCode: string }>();
+  // What the viewer saw on the greeting page (set there); without it the old homepage link is kept as a fallback.
+  const replyCtx = code ? loadReplyContext(code) ?? { code } : null;
 
   // Generate hearts only once
   const hearts = useMemo(() => {
@@ -37,15 +42,19 @@ export default function ThankYouPage() {
       </div>
 
       <div className="thankyou-card">
-        <h1 className="thankyou-title">𝓓𝓮𝓪𝓻❤️</h1>
+        <h1 className="thankyou-title">Thank You</h1>
         <p className="thankyou-sub">
-          In every universe, I have never failed to love you.💕
+          Thank you for taking a moment to open this greeting. 💕
         </p>
 
-        {/* Replay Button */}
-        <Link to="/" className="replay-btn">
-          Reply💗❤️
-        </Link>
+        {/* Reply: starts a brand-new greeting for the sender (this link used to just open the homepage) */}
+        {replyCtx && code ? (
+          <SendGreetingBackButton code={code} occasion={replyCtx.occasion} senderName={replyCtx.senderName} placement="thankyou" />
+        ) : (
+          <Link to="/" className="replay-btn">
+            Reply💗❤️
+          </Link>
+        )}
       </div>
 
     </div>

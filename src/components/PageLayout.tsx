@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { Heart, ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 type PageLayoutProps = {
   children: ReactNode;
@@ -21,8 +22,8 @@ const PageLayout = ({ children }: PageLayoutProps) => {
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-r from-coral/10 to-rose-gold/10 rounded-full blur-3xl" />
       </div>
 
-      {/* Back to Home Button */}
-      <div className="relative z-20 pt-4 px-4 sm:px-6">
+      {/* Back to Home + theme picker */}
+      <div className="relative z-20 flex items-center justify-between gap-3 pt-4 px-4 sm:px-6">
         <Link 
           to="/" 
           className="inline-flex items-center gap-2 text-primary hover:text-primary/80 transition-colors"
@@ -30,6 +31,7 @@ const PageLayout = ({ children }: PageLayoutProps) => {
           <ChevronLeft className="w-5 h-5" />
           <span className="font-medium">Back to Home</span>
         </Link>
+        <ThemeToggle />
       </div>
 
       {/* Page Content */}
@@ -49,6 +51,9 @@ const PageLayout = ({ children }: PageLayoutProps) => {
             </Link>
             <Link to="/about" className="font-semibold text-primary hover:underline">
               About Us
+            </Link>
+            <Link to="/ready-to-share" className="font-semibold text-primary hover:underline">
+              Ready to Share
             </Link>
             <Link to="/contact" className="font-semibold text-primary hover:underline">
               Contact Us

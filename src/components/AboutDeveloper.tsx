@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 export const AboutDeveloper = () => {
   return (
-    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-gray-800 dark:to-gray-900">
+    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-slate-800 dark:to-slate-900">
       <CardHeader>
         <div className="flex items-center gap-4">
           <img 
@@ -19,7 +19,7 @@ export const AboutDeveloper = () => {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6 text-gray-700 dark:text-gray-300">
+      <CardContent className="space-y-6 text-foreground/80">
 
         {/* Developer Introduction */}
         <div>

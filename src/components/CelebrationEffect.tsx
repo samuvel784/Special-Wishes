@@ -5,7 +5,7 @@ interface CelebrationEffectProps {
   occasion: OccasionType;
 }
 
-const occasionEmojis: Record<OccasionType, string[]> = {
+const occasionEmojis: Partial<Record<OccasionType, string[]>> = {
   'new-year': ['🎆', '🎇', '✨', '🥂', '🎉'],
   'valentines-day': ['❤️', '💕', '💖', '💝', '🌹'],
   'mothers-day': ['🌸', '💐', '🌷', '💮', '🌺'],
@@ -30,7 +30,7 @@ const CelebrationEffect = ({ occasion }: CelebrationEffectProps) => {
     size: number;
   }>>([]);
 
-  const emojis = useMemo(() => occasionEmojis[occasion] || occasionEmojis.birthday, [occasion]);
+  const emojis = useMemo(() => occasionEmojis[occasion] || occasionEmojis.birthday!, [occasion]);
 
   useEffect(() => {
     // Generate initial particles

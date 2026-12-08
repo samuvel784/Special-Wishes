@@ -1,20 +1,41 @@
 import PageLayout from "@/components/PageLayout";
+import { CreationPlansSection } from "@/components/CreationPlansSection";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from '@/lib/supabaseClient';
+import { applyPageMeta } from '@/lib/pageMeta';
+import { greetingsForTokens, tokensForAmount, TOKENS_PER_GREETING } from '@/lib/tokenPricing';
+import type { User } from '@supabase/supabase-js';
+import { toast } from 'sonner';
+
+interface CashfreeCheckoutOptions {
+  paymentSessionId: string;
+  redirectTarget?: '_self' | '_blank' | '_modal';
+}
+
+interface CashfreeSdk {
+  checkout(options: CashfreeCheckoutOptions): Promise<unknown> | void;
+}
 
 declare global {
   interface Window {
-    Cashfree: any;
+    Cashfree?: new (options: { mode: 'sandbox' | 'production' }) => CashfreeSdk;
   }
 }
 
 const Premium = () => {
   // ─── STATE ─────────────────────────────────────────────────────────────────
   const [loading, setLoading] = useState<string | null>(null);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    applyPageMeta({
+      title: "Token Packs",
+      description: "Buy a one-time token top-up for Special Wishes. Each animated greeting costs 100 tokens, and purchased tokens never expire.",
+    });
+  }, []);
 
   const starfield = useMemo(() => (
     Array.from({ length: 90 }).map((_, i) => ({
@@ -49,10 +70,13 @@ const Premium = () => {
   };
 
   // 1️⃣ Create order from backend
+  // NOTE: token counts are decided by the SERVER from the amount (backend/lib/cashfree.js).
+  // The browser cannot ask for a token quantity, so this only sends the price (token packs)
+  // or a database plan id (subscription plans).
   const handleActivatePlan = async (
     planAmount: number,
-    tokens: number,
-    planId: string
+    planId: string,
+    dbPlanId?: string
   ) => {
     if (!user) {
       navigate("/google-auth");
@@ -62,11 +86,27 @@ const Premium = () => {
     try {
       setLoading(planId);
 
+      if (!import.meta.env.VITE_API_BASE) {
+        toast.error("Payments are not configured on this deployment.");
+        return;
+      }
+
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) {
+        navigate("/google-auth");
+        return;
+      }
+
       const response = await fetch(CASHFREE_ORDER_API, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: JSON.stringify({
-          amount: planAmount,
+          // A creation plan is identified by id only: its price is read from the database on the server.
+          ...(dbPlanId ? { planId: dbPlanId } : { amount: planAmount }),
           customerName: user.user_metadata?.full_name || "Customer",
           customerEmail: user.email,
           customerPhone: user.user_metadata?.phone || "9999999999",
@@ -80,16 +120,16 @@ const Premium = () => {
       }
 
       const sessionId = data.paymentSessionId;
-      console.log("VITE_CASHFREE_ENV:", import.meta.env.VITE_CASHFREE_ENV);
 
       if (!sessionId) {
         throw new Error("No payment session id received");
       }
 
       await loadCashfreeSdk();
+      if (!window.Cashfree) throw new Error("Cashfree SDK unavailable");
 
       const cashfree = new window.Cashfree({
-        mode: "production",
+        mode: import.meta.env.VITE_CASHFREE_ENV === "sandbox" ? "sandbox" : "production",
       });
 
       cashfree.checkout({
@@ -99,107 +139,84 @@ const Premium = () => {
 
     } catch (error) {
       console.error("Payment error:", error);
-      alert("Failed to start payment. Please try again.");
+      toast.error("Failed to start payment. Please try again.");
     } finally {
       setLoading(null);
     }
   };
 
-  // ─── PLANS ─────────────────────────────────────────────────────────────────
-  const plans = [
+  // ─── TOKEN PACKS ──────────────────────────────────────────────────────────
+  // One-time token top-ups. Token counts are DERIVED from the server's own pricing rule
+  // (src/lib/tokenPricing.ts mirrors backend/lib/cashfree.js), so the card can never promise a
+  // different balance than the payment actually credits. Insertion order says "Subscription
+  // Method", which was wrong: these are one-time purchases.
+  const tokenPacks = [
     {
       id: "starter",
-      name: "Starter Plan",
+      name: "Starter Pack",
       price: 5,
-      tokens: 100,
-      description: "Perfect for a single magical wish",
+      description: "A small top-up for a single greeting",
       isPopular: false,
-      accent: "#f43f5e", // red
+      accent: "#f43f5e",
       accentSoft: "rgba(244,63,94,0.12)",
       buttonShadow: "rgba(244,63,94,0.35)",
       gradient: "linear-gradient(135deg, #e11d48, #e7e7e7c7)",
       barGradient: "linear-gradient(90deg, #e11d48, #f43f5e, #fb7185)",
-      badge: "1 Greeting",
-      features: [
-        "Create 1 Cinematic Greetings",
-        "Priority Processing",
-        "2D Envelope Animations",
-        "Background Music & Slideshow",
-        "Mobile & Desktop Optimized",
-        "Secure Cloud Storage",
-        "Shareable Link",
-      ],
     },
     {
       id: "pro",
-      name: "Pro Plan",
+      name: "Pro Pack",
       price: 20,
-      tokens: 420,
-      description: "Best for multiple celebrations",
+      description: "A little extra for a few celebrations",
       isPopular: true,
-      accent: "#a855f7", // purple
+      accent: "#a855f7",
       accentSoft: "rgba(168,85,247,0.12)",
       buttonShadow: "rgba(168,85,247,0.4)",
       gradient: "linear-gradient(135deg, #7c3aed, #e7e7e7c7)",
       barGradient: "linear-gradient(90deg, #7c3aed, #a855f7, #c084fc)",
-      badge: "4 Greetings",
-      features: [
-        "Create 4 Cinematic Greetings",
-        "Priority Processing",
-        "2D Envelope Animations",
-        "Background Music & Slideshow",
-        "Mobile & Desktop Optimized",
-        "Secure Cloud Storage",
-        "Shareable Link",
-      ],
     },
     {
       id: "premium",
-      name: "Premium Plan",
+      name: "Premium Pack",
       price: 100,
-      tokens: 2200,
-      description: "For serious celebrators and bulk wishes",
+      description: "For a busy year of celebrations",
       isPopular: false,
-      accent: "#d414df", // golden yellow
+      accent: "#d414df",
       accentSoft: "rgba(179, 29, 137, 0.41)",
       buttonShadow: "rgba(255, 0, 242, 0.31)",
       gradient: "linear-gradient(135deg, #fc08f4, #e7e7e7a9)",
       barGradient: "linear-gradient(90deg, #db2398, #bd3aa7, #b90a84)",
-      badge: "20+2 Greetings",
-      features: [
-        "Create 22 Cinematic Greetings",
-        "Priority Processing",
-        "2D Envelope Animations",
-        "Background Music & Slideshow",
-        "Mobile & Desktop Optimized",
-        "Secure Cloud Storage",
-        "Shareable Link",
-      ],
     },
     {
       id: "elite",
-      name: "Elite Plan",
+      name: "Elite Pack",
       price: 200,
-      tokens: 4500,
-      description: "Ultimate plan for unlimited magical greetings",
+      description: "A large top-up for regular senders",
       isPopular: false,
-      accent: "#0ea5e9", // sky blue
+      accent: "#0ea5e9",
       accentSoft: "rgba(14,165,233,0.12)",
       buttonShadow: "rgba(14,165,233,0.35)",
       gradient: "linear-gradient(135deg, #0284c7, #e7e7e7c7)",
       barGradient: "linear-gradient(90deg, #0284c7, #0ea5e9, #38bdf8)",
-      badge: "40+5 Greetings",
-      features: [
-        "Create 45 Cinematic Greetings",
-        "Priority Processing",
-        "2D Envelope Animations",
-        "Background Music & Slideshow",
-        "Mobile & Desktop Optimized",
-        "Secure Cloud Storage",
-        "Shareable Link",
-      ],
     },
-  ];
+  ].map((pack) => {
+    const tokens = tokensForAmount(pack.price);
+    const greetingCount = greetingsForTokens(tokens);
+    return {
+      ...pack,
+      tokens,
+      greetingCount,
+      badge: `${greetingCount} ${greetingCount === 1 ? 'Greeting' : 'Greetings'}`,
+      features: [
+        `Up to ${greetingCount} animated greetings`,
+        '2D envelope animations',
+        'Background music & slideshow',
+        'Mobile & desktop optimised',
+        'Secure cloud storage',
+        'Shareable link',
+      ],
+    };
+  });
 
   return (
     <PageLayout>
@@ -465,7 +482,7 @@ const Premium = () => {
               backdropFilter: 'blur(12px)',
             }}>
               <Sparkles style={{ width: 15, height: 15, color: '#fbbf24' }} />
-              <span style={{ color: 'rgba(255,255,255,0.65)', fontSize: '.82rem', fontWeight: 500, letterSpacing: '.06em' }}>
+              <span style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.82rem', fontWeight: 500, letterSpacing: '.06em' }}>
                 TOKEN-BASED SYSTEM
               </span>
             </div>
@@ -493,7 +510,7 @@ const Premium = () => {
 
             {/* Subtitle */}
             <p style={{
-              color: 'rgba(255,255,255,0.45)',
+              color: 'rgba(255,255,255,0.78)',
               fontSize: '1rem',
               maxWidth: '480px',
               margin: '0 auto',
@@ -512,6 +529,8 @@ const Premium = () => {
             }} />
           </div>
 
+          <CreationPlansSection onBuy={(id) => handleActivatePlan(0, id, id)} loadingId={loading} />
+
           {/* ── Cards grid ──────────────────────────────────────────── */}
           <div style={{
             display: 'grid',
@@ -519,7 +538,7 @@ const Premium = () => {
             gap: '28px',
             alignItems: 'start',
           }}>
-            {plans.map(plan => (
+            {tokenPacks.map(plan => (
               <div
                 key={plan.id}
                 className={`prem-card${plan.isPopular ? ' popular' : ''}`}
@@ -560,7 +579,7 @@ const Premium = () => {
                   }}>
                     {plan.name}
                   </h3>
-                  <p style={{ color: 'rgba(255,255,255,0.38)', fontSize: '.85rem', margin: '0 0 22px' }}>
+                  <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.85rem', margin: '0 0 22px' }}>
                     {plan.description}
                   </p>
 
@@ -570,8 +589,8 @@ const Premium = () => {
                       ₹{plan.price}
                     </span>
                   </div>
-                  <p style={{ color: 'rgba(255,255,255,0.28)', fontSize: '.78rem', marginBottom: '24px', letterSpacing: '.04em' }}>
-                    Subscription Method
+                  <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.78rem', marginBottom: '24px', letterSpacing: '.04em' }}>
+                    One-time purchase · no auto-renewal
                   </p>
 
                   <div className="prem-divider" />
@@ -583,8 +602,8 @@ const Premium = () => {
                       <div style={{ color: '#fff', fontWeight: 800, fontSize: '1.4rem', lineHeight: 1 }}>
                         {plan.tokens} Tokens
                       </div>
-                      <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: '.75rem', marginTop: '3px' }}>
-                        Per greeting{plan.tokens / 100 > 1 ? 's' : ''} ~ 100 tokens
+                      <div style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.75rem', marginTop: '3px' }}>
+                        About {plan.greetingCount} greeting{plan.greetingCount === 1 ? '' : 's'} at {TOKENS_PER_GREETING} tokens each
                       </div>
                     </div>
                   </div>
@@ -596,7 +615,7 @@ const Premium = () => {
                         <div className="check-dot" style={{ background: plan.accentSoft, border: `1px solid ${plan.accent}40` }}>
                           <Check style={{ width: 11, height: 11, color: plan.accent }} />
                         </div>
-                        <span style={{ color: 'rgba(255,255,255,0.6)', fontSize: '.88rem', lineHeight: 1.4 }}>{f}</span>
+                        <span style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.88rem', lineHeight: 1.4 }}>{f}</span>
                       </li>
                     ))}
                   </ul>
@@ -604,7 +623,7 @@ const Premium = () => {
                   {/* ✅ BUY BUTTON */}
                   <button
                     className="buy-btn"
-                    onClick={() => handleActivatePlan(plan.price, plan.tokens, plan.id)}
+                    onClick={() => handleActivatePlan(plan.price, plan.id)}
                     disabled={loading !== null}
                     style={{
                       background: plan.gradient,
@@ -620,7 +639,7 @@ const Premium = () => {
                   </button>
 
                   <p style={{
-                    textAlign: 'center', color: 'rgba(255,255,255,0.22)',
+                    textAlign: 'center', color: 'rgba(255,255,255,0.78)',
                     fontSize: '.72rem', marginTop: '12px', lineHeight: 1.5,
                   }}>
                     Secure payment via Cashfree · Tokens added instantly
@@ -632,11 +651,10 @@ const Premium = () => {
 
           {/* Footer note */}
           <p style={{
-            textAlign: 'center', color: 'rgba(255,255,255,0.2)',
+            textAlign: 'center', color: 'rgba(255,255,255,0.78)',
             fontSize: '.8rem', marginTop: '48px', letterSpacing: '.04em',
           }}>
-            Tokens never expire · Use anytime · Any occasion <br />
-            We add more plans in future...
+            Tokens never expire · Use anytime · Any occasion
           </p>
         </div>
       </div>

@@ -8,7 +8,7 @@ import {
 
 export const TermsSection = () => {
   return (
-    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-gray-800 dark:to-gray-900">
+    <Card className="w-full max-w-4xl mx-auto mt-8 bg-gradient-to-br from-pink-50 to-purple-50 dark:from-slate-800 dark:to-slate-900">
       <CardHeader>
         <div className="flex items-center gap-4">
           <img
@@ -25,7 +25,7 @@ export const TermsSection = () => {
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6 text-gray-700 dark:text-gray-300 text-sm leading-relaxed">
+      <CardContent className="space-y-6 text-foreground/80 text-sm leading-relaxed">
 
         {/* 1. Acceptance of Terms */}
         <div>
@@ -182,26 +182,24 @@ export const TermsSection = () => {
           <h2 className="text-lg font-semibold text-pink-600 dark:text-pink-400">
             14. Contact Information
           </h2>
-          <p> 
-
+          <p>
             Website: special-wishes-kohl.vercel.app
-          <br />
-
-            For any further communication, kindly reach out through my portfolio
-
-            
-         {/* Social Buttons */}
-        <div className="flex flex-wrap justify-end gap-4 mt-8">
-         <a 
-          href="https://portfolio-beta-sam.vercel.app" 
-          target="_blank" 
-          rel="noopener noreferrer" 
-          className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
-           >
-          Contact via Portfolio
-        </a>
-        </div>
+            <br />
+            For any further communication, please reach out through the portfolio
+            link below or email samuvel072@gmail.com.
           </p>
+
+          {/* Social Buttons */}
+          <div className="flex flex-wrap justify-end gap-4 mt-8">
+            <a
+              href="https://portfolio-beta-sam.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center px-5 py-2 bg-gradient-to-r from-pink-500 to-red-500 text-white rounded-lg shadow-md hover:shadow-lg transition duration-300"
+            >
+              Contact via Portfolio
+            </a>
+          </div>
         </div>
 
       </CardContent>

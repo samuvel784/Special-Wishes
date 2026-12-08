@@ -29,7 +29,6 @@ pnpm-debug.log*
 .DS_Store
 
 # Lock files
-package-lock.json
 bun.lockb
 
 # Backend
@@ -38,3 +37,11 @@ backend/.env
 
 node_modules
 dist
+
+# Service-account credentials must never be committed (rotate any that were)
+backend/firebase-admin.json
+*firebase-adminsdk*.json
+
+# Python test caches
+__pycache__/
+*.pyc

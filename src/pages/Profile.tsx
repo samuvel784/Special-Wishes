@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { User as SupabaseUser } from "@supabase/supabase-js";
 import { ArrowLeft, User, LogOut, Coins, Sparkles, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AdFreeSection } from "@/components/ads/AdFreeSection";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -43,25 +44,26 @@ const Profile = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-amber-50/30 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 flex items-center justify-center">
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-amber-50/30">
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30">
       {/* Header */}
-      <div className="bg-white/80 backdrop-blur-xl border-b border-rose-100 sticky top-0 z-50">
+      <div className="bg-white/80 dark:bg-slate-950/70 backdrop-blur-xl border-b border-rose-100 dark:border-white/10 sticky top-0 z-50">
         <div className="max-w-md mx-auto px-4 py-4">
           <div className="flex items-center gap-4">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => navigate("/dashboard")}
-              className="hover:bg-rose-100"
+              className="hover:bg-rose-100 dark:hover:bg-white/10"
+              aria-label="Back to dashboard"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5" aria-hidden="true" />
             </Button>
             <h1 className="text-xl font-display font-bold text-foreground">
               My Profile
@@ -73,13 +75,14 @@ const Profile = () => {
       {/* Content */}
       <div className="max-w-md mx-auto px-4 py-8">
         {/* Profile Card */}
-        <div className="bg-white/80 backdrop-blur-xl rounded-2xl p-6 border border-rose-100 shadow-lg">
+        <div className="bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl p-6 border border-rose-100 dark:border-white/10 shadow-lg">
           {/* Avatar */}
           <div className="flex flex-col items-center mb-6">
             <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-4 border-primary/20 mb-4">
               <img
                 src={user?.user_metadata?.avatar_url || "https://ui-avatars.com/api/?name=User&background=random&size=128"}
                 alt="Profile"
+                referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
             </div>
@@ -92,7 +95,7 @@ const Profile = () => {
           </div>
 
           {/* Divider */}
-          <div className="border-t border-rose-100 my-4" />
+          <div className="border-t border-rose-100 dark:border-white/10 my-4" />
 
           {/* Subscription Section */}
           <div className="space-y-4">
@@ -121,7 +124,13 @@ const Profile = () => {
           </div>
 
           {/* Divider */}
-          <div className="border-t border-rose-100 my-4" />
+          <div className="border-t border-rose-100 dark:border-white/10 my-4" />
+
+          {/* Ad-Free access (spend existing tokens) */}
+          <AdFreeSection tokens={tokens} onTokensChange={setTokens} />
+
+          {/* Divider */}
+          <div className="border-t border-rose-100 dark:border-white/10 my-4" />
 
           {/* Logout Button */}
           <Button

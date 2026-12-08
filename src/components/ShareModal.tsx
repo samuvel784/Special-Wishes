@@ -18,6 +18,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { copyText } from '@/lib/clipboard';
 
 interface ShareModalProps {
   open: boolean;
@@ -33,12 +34,16 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
   const [isDragging, setIsDragging] = useState(false);
   const sliderRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef(0);
+  // A pointer can emit several move events at >= 100% before React re-renders, so state alone
+  // cannot stop handleComplete from running twice. This ref is the synchronous guard.
+  const completedRef = useRef(false);
 
   useEffect(() => {
     if (!open) {
       setSwiped(false);
       setSwipeProgress(0);
       setIsDragging(false);
+      completedRef.current = false;
     }
   }, [open]);
 
@@ -50,7 +55,7 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
   };
 
   const handleMove = (e: React.MouseEvent | React.TouchEvent) => {
-    if (!isDragging || !sliderRef.current || swiped) return;
+    if (!isDragging || !sliderRef.current || swiped || completedRef.current) return;
     
     e.preventDefault();
 
@@ -64,46 +69,40 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
     setSwipeProgress(progress);
 
     if (progress >= 100) {
-      handleComplete();
+      void handleComplete();
     }
   };
 
   const handleEnd = () => {
-    if (!swiped) {
+    if (!completedRef.current) {
       setIsDragging(false);
       setSwipeProgress(0);
     }
   };
 
   const handleComplete = async () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
     setIsDragging(false);
     setSwiped(true);
     
-    try {
-      // Try modern clipboard API first
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-        toast.success('Link copied to clipboard!');
-      } else {
-        // Fallback for older browsers
-        const textArea = document.createElement('textarea');
-        textArea.value = shareUrl;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-9999px';
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        toast.success('Link copied to clipboard!');
-      }
-    } catch {
-      toast.error('Failed to copy link. Please copy manually.');
+    const ok = await copyText(shareUrl);
+    if (ok) {
+      toast.success('Link copied to clipboard!');
+      return;
     }
+    // Let the visitor retry instead of leaving a failed swipe looking completed.
+    completedRef.current = false;
+    setSwiped(false);
+    toast.error('Failed to copy link. Please copy manually.');
   };
 
   const handleDownloadQR = () => {
     const svg = document.getElementById('share-qr-code');
-    if (!svg) return;
+    if (!svg) {
+      toast.error('QR code is still loading. Please try again in a moment.');
+      return;
+    }
 
     const svgData = new XMLSerializer().serializeToString(svg);
     const canvas = document.createElement('canvas');
@@ -122,25 +121,30 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
         link.download = `special-wish-${title.toLowerCase().replace(/\s+/g, '-')}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
+        // Only claim success once the image has actually been drawn and the download started.
+        toast.success('QR Code downloaded!');
+      } else {
+        toast.error('Could not create the QR image. Please try again.');
       }
     };
+
+    img.onerror = () => toast.error('Could not create the QR image. Please try again.');
     
     img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
-    toast.success('QR Code downloaded!');
   };
 
   const shareToWhatsApp = () => {
     const text = `🎁 Special Wish for ${recipientName}!\n\n${title}\n\nOpen this link: ${shareUrl}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const shareToFacebook = () => {
-    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank', 'noopener,noreferrer');
   };
 
   const shareToTwitter = () => {
     const text = `🎁 I created a special wish for ${recipientName}! Check it out:`;
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, '_blank');
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleNativeShare = async () => {
@@ -226,7 +230,7 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
               <div 
                 className="absolute top-1 bottom-1 w-12 bg-white rounded-full shadow-lg flex items-center justify-center transition-transform duration-75"
                 style={{ 
-                  left: `calc(${swipeProgress}% - 24px)`,
+                  left: `calc(${swipeProgress}% - ${(swipeProgress / 100) * 48}px)`,
                   transform: `scale(${isDragging ? 1.1 : 1})`
                 }}
               >
@@ -260,7 +264,7 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
             </Button>
             <Button
               variant="outline"
-              className="flex flex-col h-auto py-3 gap-1 hover:bg-green-50 hover:border-green-300"
+              className="flex flex-col h-auto py-3 gap-1 hover:bg-green-50 dark:hover:bg-green-400/10 hover:border-green-300 dark:hover:border-green-400/30"
               onClick={shareToWhatsApp}
             >
               <MessageCircle className="w-5 h-5 text-green-500" />
@@ -268,7 +272,7 @@ const ShareModal = ({ open, onOpenChange, shareUrl, title, recipientName }: Shar
             </Button>
             <Button
               variant="outline"
-              className="flex flex-col h-auto py-3 gap-1 hover:bg-blue-50 hover:border-blue-300"
+              className="flex flex-col h-auto py-3 gap-1 hover:bg-blue-50 dark:hover:bg-blue-400/10 hover:border-blue-300 dark:hover:border-blue-400/30"
               onClick={shareToFacebook}
             >
               <Facebook className="w-5 h-5 text-blue-600" />

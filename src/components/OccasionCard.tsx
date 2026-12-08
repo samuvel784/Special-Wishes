@@ -17,7 +17,7 @@ const OccasionCard = ({ occasion, onClick, index }: OccasionCardProps) => {
         occasion.gradient,
         "animate-fade-up"
       )}
-      style={{ animationDelay: `${index * 50}ms` }}
+      style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
     >
       {/* Shine effect */}
       <div className="absolute inset-0 rounded-2xl overflow-hidden">

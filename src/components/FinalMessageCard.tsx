@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState, useRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -11,6 +12,8 @@ interface FinalMessageCardProps {
   message?: string;
   onReplay: () => void;
   greetingCode?: string;
+  /** Optional extra content shown under the Next button (e.g. Send a Greeting Back). */
+  extra?: ReactNode;
 }
 
 const FinalMessageCard = ({ 
@@ -19,7 +22,8 @@ const FinalMessageCard = ({
   recipientName, 
   message,
   onReplay,
-  greetingCode
+  greetingCode,
+  extra
 }: FinalMessageCardProps) => {
   const [rotationX, setRotationX] = useState(0);
   const [rotationY, setRotationY] = useState(0);
@@ -36,8 +40,8 @@ const FinalMessageCard = ({
   const autoRotateIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const navigate = useNavigate();
 
-  // Default message if none provided
-  const defaultMessage = "In all the world there no heart for me like yours. In all the world there is no love for you like mine.";
+  // Default message if none provided (kept occasion-neutral: this card is used for every occasion)
+  const defaultMessage = "Wishing you a day filled with happiness and a year filled with joyful moments.";
   const messageText = message || defaultMessage;
   const words = messageText.split(/\s+/);
 
@@ -213,7 +217,7 @@ const FinalMessageCard = ({
             {/* Sender info */}
             <div className="mb-6">
               <p className="text-base sm:text-lg text-foreground/60 mb-1">
-                With all my love 💖
+                With warm wishes
               </p>
               <p className="text-xl sm:text-2xl md:text-3xl font-display font-semibold text-primary">
                 {senderName}
@@ -258,9 +262,9 @@ const FinalMessageCard = ({
           <div className="absolute inset-4 sm:inset-5 border border-primary/10 rounded-xl pointer-events-none" />
 
           <div className="relative h-full flex flex-col items-center justify-center p-6 sm:p-8">
-            {/* For My Soul - Red color with pulse */}
+            {/* Occasion-neutral label (the same card is used for birthdays, farewells, sympathy, ...) */}
             <p className="text-sm sm:text-base font-semibold text-red-600 mb-4 animate-pulse">
-              For My Soul... 🥰
+              A message for you
             </p>
             
             {/* Message with word animation */}
@@ -296,6 +300,14 @@ const FinalMessageCard = ({
           >
             Next ✨
           </Button>
+          {extra && <div className="mt-6 flex justify-center">{extra}</div>}
+          <button
+            type="button"
+            onClick={onReplay}
+            className="mt-5 block w-full text-center text-sm font-medium text-foreground/70 underline underline-offset-2 hover:text-foreground"
+          >
+            Watch the animation again
+          </button>
         </div>
       )}
     </div>
