@@ -4,9 +4,16 @@ import { supabase } from '@/lib/supabaseClient';
  * Columns an owner may read from `greetings`. `password` / `password_hash` are deliberately NOT readable
  * through the API (the database refuses `select *`), so always use this list instead of '*'.
  * `has_password` tells the owner whether a password is set without revealing it.
+ *
+ * `animation_config` was added after the owner grants were created, so reading it requires an explicit
+ * column grant (see the grant_animation_config migration). The Dashboard does not need it, so it uses the
+ * shorter list and keeps working even if that grant is missing.
  */
 export const GREETING_OWNER_COLUMNS =
-  'id,short_code,occasion,title,recipient_name,sender_name,messages,images,music_url,expires_at,created_at,updated_at,views_count,last_viewed_at,is_active,share_link,animation_id,animation_config,has_password,user_id';
+  'id,short_code,occasion,title,recipient_name,sender_name,messages,images,music_url,expires_at,created_at,updated_at,views_count,last_viewed_at,is_active,share_link,animation_id,has_password,user_id';
+
+/** Edit form: adds the optional animation config column. */
+export const GREETING_EDIT_COLUMNS = `${GREETING_OWNER_COLUMNS},animation_config`;
 
 export type PublicGreetingResult =
   | { status: 'ok'; greeting: Record<string, unknown> }

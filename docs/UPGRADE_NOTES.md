@@ -52,7 +52,7 @@ python3 /mnt/skills/plugins/webapp-testing/scripts/with_server.py --server "npx 
 
 
 ## 8. Content-Security-Policy (enforced)
-`vercel.json` now sends an enforced `Content-Security-Policy` for the app and a separate, sandboxed policy for `/ad-frame.html`. The app policy stays strict: no `unsafe-inline`/`unsafe-eval` in `script-src`; the analytics script is allowed by hash. The ad frame allows `https:`, `'unsafe-inline'` and `'unsafe-eval'` because Adsterra's snippet and creatives require them; it runs without same-origin, so it cannot read the site's session.
+`vercel.json` now sends an enforced `Content-Security-Policy` for the app and a separate, sandboxed policy for `/ad-frame.html`. The app policy stays strict: no `unsafe-inline`/`unsafe-eval` in `script-src`; the analytics script is allowed by hash. The ad frame allows `https:`, `'unsafe-inline'` and `'unsafe-eval'` because Adsterra's snippet and creatives require them. It also keeps `allow-same-origin`: Adsterra serves a blank creative without a normal origin. The frame blocks top navigation, forms and downloads, but because it shares the site's origin, ad JavaScript could read `localStorage`. Move it to a separate origin if you ever need stricter isolation.
 Live pages (home, create, premium, ready-to-share, greeting, animations, about) were checked with the enforced policy: 0 violations, and the live ad frame loads bicea.org creatives. The signed-in Cashfree checkout was not exercised; if it ever violates, revert the app header to `Content-Security-Policy-Report-Only`. If you change the inline analytics script, update its hash (a unit test fails when it drifts).
 
 ## 9. Backend changes

@@ -5,8 +5,9 @@ import type { AdUnit } from '@/config/ads';
  *  - Adsterra's snippet reads the GLOBAL `atOptions` when its script executes. Several units in one window
  *    race on that single global (last write wins) and renaming it does not help (the provider reads it by name).
  *  - The snippet relies on `document.write`, which would wipe a React page if run after load.
- *  - Under `sandbox` (no allow-same-origin / allow-top-navigation) the ad code cannot read the site's Supabase
- *    session in localStorage and cannot redirect the page.
+ *  - Under `sandbox` the ad code cannot navigate the top page and cannot submit forms. `allow-same-origin`
+ *    is required because Adsterra's creative script needs a normal origin (cookies/storage); without it the
+ *    provider serves a blank about:blank frame. The ad frame still cannot read or write top-level navigation.
  * The frame is a same-origin static file with no inline script, so it can be served with a strict, separate
  * Content-Security-Policy (vercel.json) instead of weakening the app's policy with 'unsafe-inline'.
  *
@@ -24,5 +25,5 @@ export function buildAdFrameSrc(unit: AdUnit, nonce: string, base: string = impo
   return `${base}ad-frame.html#${q.toString()}`;
 }
 
-/** sandbox: scripts + user-initiated popups only. No same-origin, no top navigation, no forms, no downloads. */
-export const AD_IFRAME_SANDBOX = 'allow-scripts allow-popups allow-popups-to-escape-sandbox';
+/** sandbox: scripts + a normal origin (Adsterra needs storage) + user-initiated popups. No top navigation, forms or downloads. */
+export const AD_IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';

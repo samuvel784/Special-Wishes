@@ -23,7 +23,7 @@ import type { EffectId } from '@/components/animations/effects/effectRegistry';
 import type { ThemeId } from '@/components/animations/themes';
 import { loadReplyContext, recordReplyEvent } from '@/lib/replyApi';
 import { fetchCreationQuota, describeNextSource, type CreationQuota } from '@/lib/quota';
-import { GREETING_OWNER_COLUMNS, CreateGreetingError, createGreeting, newIdempotencyKey, setGreetingAnimationConfig, setGreetingPassword } from '@/lib/greetingApi';
+import { GREETING_EDIT_COLUMNS, CreateGreetingError, createGreeting, newIdempotencyKey, setGreetingAnimationConfig, setGreetingPassword } from '@/lib/greetingApi';
 import { copyText } from '@/lib/clipboard';
 
 import { FormHeader } from './create-greeting/FormHeader';
@@ -149,7 +149,7 @@ const CreateGreetingForm = ({ occasion, onBack, greetingId, replyTo }: CreateGre
       try {
         const { data, error } = await supabase
           .from("greetings")
-          .select(GREETING_OWNER_COLUMNS)
+          .select(GREETING_EDIT_COLUMNS)
           .eq("id", greetingId)
           .single();
 

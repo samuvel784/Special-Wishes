@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Dices, Heart, Search, X } from 'lucide-react';
+import { Dices, Heart, Search, X, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { OccasionType } from '@/types/greeting';
 import { cn } from '@/lib/utils';
@@ -78,6 +78,7 @@ export function AnimationGallery({ selectedId, onSelect, occasion, initialLimit,
   };
 
   const shown = expanded || !initialLimit ? visible : visible.slice(0, initialLimit);
+  const canToggle = !!initialLimit && visible.length > initialLimit;
 
   return (
     <div className="space-y-3">
@@ -157,10 +158,17 @@ export function AnimationGallery({ selectedId, onSelect, occasion, initialLimit,
               onSelect={onSelect}
             />
           ))}
-          {!expanded && visible.length > shown.length && (
-            <div className="flex items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 p-6 sm:col-span-2 xl:col-span-3">
+          {!expanded && canToggle && (
+            <div className="col-span-full flex items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 p-6">
               <Button type="button" variant="outline" size="sm" onClick={() => setExpanded(true)}>
-                Show all {visible.length} scenes
+                <ChevronDown className="mr-1.5 h-4 w-4" aria-hidden="true" /> Show more animations
+              </Button>
+            </div>
+          )}
+          {expanded && canToggle && (
+            <div className="col-span-full flex items-center justify-center rounded-2xl border border-dashed border-border bg-background/40 p-6">
+              <Button type="button" variant="outline" size="sm" onClick={() => setExpanded(false)}>
+                <ChevronUp className="mr-1.5 h-4 w-4" aria-hidden="true" /> Show less
               </Button>
             </div>
           )}

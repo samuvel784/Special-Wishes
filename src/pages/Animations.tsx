@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Sparkles } from 'lucide-react';
 import { AnimationGallery } from '@/components/animations/AnimationGallery';
 import { ANIMATIONS, getPreferredAnimation, setPreferredAnimation } from '@/components/animations/animationRegistry';
@@ -8,6 +8,7 @@ import { applyPageMeta } from '@/lib/pageMeta';
 
 /** Permanent Animation Gallery. Previews are display-only; "Select" just remembers a default for your next greeting. */
 const Animations = () => {
+  const navigate = useNavigate();
   const [selected, setSelected] = useState<AnimationId | null>(getPreferredAnimation());
   const choose = (id: AnimationId) => { setSelected(id); setPreferredAnimation(id); };
 
@@ -23,9 +24,13 @@ const Animations = () => {
     <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30">
       <header className="sticky top-0 z-40 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <Link to="/dashboard" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Dashboard
-          </Link>
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-medium text-primary hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+          </button>
           <h1 className="font-display text-xl font-bold sm:text-2xl">Animation Gallery</h1>
         </div>
       </header>

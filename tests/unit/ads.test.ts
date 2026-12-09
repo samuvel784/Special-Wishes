@@ -38,11 +38,13 @@ test('ad frame URL carries exactly the supplied unit values (unit-isolated, hash
   assert.equal(q.get('n'), 'n0nce');
 });
 
-test('ad frame URL sanitises the nonce; sandbox never allows same-origin or top navigation', () => {
+test('ad frame URL sanitises the nonce; sandbox blocks top navigation, forms and downloads', () => {
   const url = buildAdFrameSrc(resolveAdUnit('mobile320x50')!, `x'"</script><script>alert(1)`, '/');
   assert.doesNotMatch(decodeURIComponent(url), /<|>|alert\(1\)|'|"/);
-  assert.doesNotMatch(AD_IFRAME_SANDBOX, /allow-same-origin|allow-top-navigation|allow-forms|allow-downloads/);
+  assert.doesNotMatch(AD_IFRAME_SANDBOX, /allow-top-navigation|allow-forms|allow-downloads/);
   assert.match(AD_IFRAME_SANDBOX, /allow-scripts/);
+  // Adsterra serves a blank creative when the frame has an opaque origin, so same-origin is required.
+  assert.match(AD_IFRAME_SANDBOX, /allow-same-origin/);
 });
 
 test('ad-frame.js mirrors the supplied snippet shape and re-validates before loading a third-party script', () => {
