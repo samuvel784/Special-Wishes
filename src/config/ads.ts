@@ -11,6 +11,7 @@
 
 export type AdUnitId =
   | 'desktopLeft300x250'
+  | 'desktopLeft300x250Second'
   | 'desktopRight160x600'
   | 'mobile320x50'
   | 'formMiddle320x50';
@@ -53,6 +54,15 @@ const SUPPLIED: Record<AdUnitId, AdUnitDefinition> = {
   mobile320x50: MOBILE_320X50,
   // C. Desktop left sidebar — 300x250
   desktopLeft300x250: {
+    width: 300,
+    height: 250,
+    key: 'cb221a430de6080e50bed6e37bd648b8',
+    scriptSrc: 'https://bicea.org/22/cb221a430de6080e50bed6e37bd648b8',
+  },
+  // C2. Second left-side slot, requested by the owner: same supplied 300x250 snippet below the first.
+  // A separate slot id keeps the one-instance-per-placement guard working; the provider key is unchanged.
+  // Adsterra may serve the same creative or only one of the two for a repeated key; this is the owner's choice.
+  desktopLeft300x250Second: {
     width: 300,
     height: 250,
     key: 'cb221a430de6080e50bed6e37bd648b8',

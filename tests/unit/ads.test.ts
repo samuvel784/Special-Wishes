@@ -20,8 +20,15 @@ test('the mid-form placement reuses the owner 320x50 unit (Adsterra has no 300x5
   assert.notEqual(form.id, mobile.id, 'separate slot ids keep the one-instance-per-placement guard working');
 });
 
+test('the second left slot is the same owner 300x250 snippet under a separate slot id (owner-approved repeat)', () => {
+  const first = resolveAdUnit('desktopLeft300x250')!;
+  const second = resolveAdUnit('desktopLeft300x250Second')!;
+  assert.deepEqual([second.key, second.scriptSrc, second.width, second.height], [first.key, first.scriptSrc, first.width, first.height]);
+  assert.notEqual(second.id, first.id, 'separate slot ids keep the one-instance-per-placement guard working');
+});
+
 test('every placement is enabled from a supplied snippet, with no environment variables required', () => {
-  for (const id of ['desktopLeft300x250', 'desktopRight160x600', 'mobile320x50', 'formMiddle320x50'] as const) {
+  for (const id of ['desktopLeft300x250', 'desktopLeft300x250Second', 'desktopRight160x600', 'mobile320x50', 'formMiddle320x50'] as const) {
     assert.ok(resolveAdUnit(id), `${id} should be enabled`);
   }
 });
