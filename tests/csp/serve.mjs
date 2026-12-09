@@ -1,5 +1,5 @@
 // Serves dist/ with the headers from vercel.json so the CSP can be exercised in a real browser.
-//   CSP_ENFORCE=1       -> turns Content-Security-Policy-Report-Only into an ENFORCED Content-Security-Policy
+// Both policies now ship enforced in vercel.json; this server keeps that behaviour.
 //   CSP_EXTRA_CONNECT   -> extra connect-src origin (the test Supabase mock)
 import http from "node:http";
 import fs from "node:fs";
@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const dist = path.join(root, "dist");
 const cfg = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
-const enforce = process.env.CSP_ENFORCE === "1";
 const extra = process.env.CSP_EXTRA_CONNECT || "";
 const MIME = { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 
@@ -22,9 +21,9 @@ function headersFor(url) {
     if (!match) continue;
     for (const h of rule.headers) {
       let key = h.key, value = h.value;
-      if (key === "Content-Security-Policy-Report-Only") {
+      if (key.startsWith("Content-Security-Policy")) {
         if (extra && value.includes("connect-src") && !isAd) value = value.replace("connect-src 'self'", `connect-src 'self' ${extra}`);
-        if (enforce) key = "Content-Security-Policy";
+        if (!isAd) key = "Content-Security-Policy";
       }
       out[key] = value;
     }
@@ -39,4 +38,4 @@ http.createServer((req, res) => {
   const served = file === path.join(dist, "index.html") && url !== "/index.html" ? "/" : url;
   res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream", ...headersFor(served) });
   fs.createReadStream(file).pipe(res);
-}).listen(Number(process.env.PORT || 4173), "127.0.0.1", () => console.log("serving dist on", process.env.PORT || 4173, enforce ? "(CSP ENFORCED)" : "(CSP report-only)"));
+}).listen(Number(process.env.PORT || 4173), "127.0.0.1", () => console.log("serving dist on", process.env.PORT || 4173, "(CSP enforced from vercel.json)"));

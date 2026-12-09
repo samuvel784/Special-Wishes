@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabaseClient';
 import type { User } from '@supabase/supabase-js';
 import { Occasion, occasions } from '@/types/greeting';
 
-import { AdRailsLayout, MobileAdBanner } from '@/components/ads/AdLayouts';
+import { AdRailsLayout } from '@/components/ads/AdLayouts';
 import { AdSlot } from '@/components/ads/AdSlot';
 
 import { getPreferredAnimation, isAnimationAllowedForOccasion, normalizeAnimationId } from '@/components/animations/animationRegistry';
@@ -612,9 +612,6 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
           </p>
         )}
 
-        {/* Mobile banner: reserved area above the editor, in normal flow (never sticky/floating) */}
-        <MobileAdBanner className="mb-4" />
-
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           <TitleSection formData={formData} setFormData={setFormData} />
@@ -623,8 +620,9 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
 
           <MessagesSection messages={messages} addMessage={addMessage} removeMessage={removeMessage} updateMessage={updateMessage} />
 
-          {/* Middle-of-form 300x50 placement. Renders nothing until the owner configures its own Adsterra key + URL. */}
-          <AdSlot unitId="formMiddle300x50" className="py-1" />
+          {/* Mid-form 320x50 placement. This replaces the mobile banner on the create form, so the
+              same Adsterra unit is only ever loaded once per page. */}
+          <AdSlot unitId="formMiddle320x50" className="py-1" />
 
           <AnimationSection animationId={animationId} setAnimationId={setAnimationId} extras={animationExtras} setExtras={setAnimationExtras} currentOccasion={currentOccasion} />
 

@@ -42,12 +42,11 @@ def ads_create_page(browser):
     pg.wait_for_timeout(2500)
     frames = ad_frames(pg)
     sizes = [(w, h) for w, h, _ in frames]
-    R.check("desktop: exactly the 300x250 and 160x600 units render", sizes == [(160, 600), (300, 250)], str(frames))
+    R.check("desktop: left 300x250, right 160x600 and mid-form 320x50 render", sizes == [(160, 600), (300, 250), (320, 50)], str(frames))
     keys = {(w, h): k for w, h, k in frames}
-    R.check("desktop: each unit shows ITS OWN key (no atOptions cross-talk)", keys.get((300, 250)) == AD_KEYS["300x250"] and keys.get((160, 600)) == AD_KEYS["160x600"], str(keys))
-    R.check("desktop: no 320x50 mobile unit", (320, 50) not in sizes)
-    R.check("desktop: 300x50 middle-form slot absent while unconfigured", pg.query_selector("[data-ad-slot='formMiddle300x50']") is None)
-    R.check("desktop: 'Advertisement' label is outside the creative", pg.locator("[data-ad-slot] >> text=Advertisement").count() == 2)
+    R.check("desktop: each unit shows ITS OWN key (no atOptions cross-talk)", keys.get((300, 250)) == AD_KEYS["300x250"] and keys.get((160, 600)) == AD_KEYS["160x600"] and keys.get((320, 50)) == AD_KEYS["320x50"], str(keys))
+    R.check("desktop: mid-form 320x50 slot renders inside the form", pg.query_selector("[data-ad-slot='formMiddle320x50']") is not None)
+    R.check("desktop: 'Advertisement' label is outside each creative", pg.locator("[data-ad-slot] >> text=Advertisement").count() == 3)
     first_ad = next((i for i, e in enumerate(m.events) if e.startswith("ad:")), None)
     first_rpc = m.events.index("rpc:get_ad_free_status") if "rpc:get_ad_free_status" in m.events else None
     R.check("entitlement is checked BEFORE any ad request", first_rpc is not None and first_ad is not None and first_rpc < first_ad, str(m.events[:6]))
@@ -97,7 +96,7 @@ def ads_entitlement(browser):
     pg.goto(BASE + "/?occasion=birthday")
     pg.wait_for_selector("#recipientName", timeout=20000)
     pg.wait_for_timeout(2500)
-    R.check("expired entitlement: ads are shown again", len(ad_frames(pg)) == 2)
+    R.check("expired entitlement: ads are shown again", len(ad_frames(pg)) == 3)
     ctx.close()
 
     # verification failure must NOT grant ad-free

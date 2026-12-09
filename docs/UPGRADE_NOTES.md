@@ -30,14 +30,14 @@ UPDATE public.ad_free_config SET token_cost = <TOKENS>, duration_days = <DAYS>, 
 Users cannot read or change this table; the app only displays the values returned by the server.
 
 ## 3. Environment variables
-See `.env.example` and `backend/.env.example`. New: `CASHFREE_ENV`, `FRONTEND_URL`, `FRONTEND_ORIGIN`, `VITE_CASHFREE_ENV`, `VITE_ADSTERRA_FORM_300X50_KEY/SRC`.
+See `.env.example` and `backend/.env.example`. New: `CASHFREE_ENV`, `FRONTEND_URL`, `FRONTEND_ORIGIN`, `VITE_CASHFREE_ENV`.
 Payment endpoints now **require the signed-in user's Supabase access token** (sent automatically by the app).
 
 ## 4. Cashfree webhook
 Point Cashfree's payment webhook at `/api/payment/cashfreeWebhook`. It now verifies `x-webhook-signature` (HMAC-SHA256 over `timestamp + rawBody`), re-confirms the order with Cashfree, and credits via the same atomic RPC as `/verify`, so tokens are credited exactly once even if both fire. Test in **sandbox** first.
 
-## 5. 300x50 middle-of-form ad
-Set `VITE_ADSTERRA_FORM_300X50_KEY` and `VITE_ADSTERRA_FORM_300X50_SRC` from the Adsterra snippet for a 300x50 banner, then redeploy. It will not render with a missing/invalid value or with another unit's key.
+## 5. Mid-form 320x50 ad
+Adsterra does not offer a 300x50 unit for this account, so the mid-form placement reuses the supplied 320x50 unit. No environment variables are needed. It replaces the mobile banner on the create form, so the same unit is never loaded twice on one page; greeting pages keep the mobile banner.
 
 ## 6. Rotate credentials
 `backend/firebase-admin.json` (a service-account private key) was in the uploaded source. Treat it as exposed: rotate the key in Google Cloud, delete it from the repo **and its git history**, and keep it out of git (now in `.gitignore`). Nothing in the code references the file.
@@ -51,8 +51,9 @@ python3 /mnt/skills/plugins/webapp-testing/scripts/with_server.py --server "npx 
 ```
 
 
-## 8. Content-Security-Policy (ships as Report-Only)
-`vercel.json` sends `Content-Security-Policy-Report-Only` for the app and a separate, narrower one for `/ad-frame.html`. Tested enforced against the app's own resources with mocked backends (10 flows, 0 violations). It has NOT been observed against live Adsterra/Cashfree traffic. To enforce: deploy, browse every flow incl. a real Cashfree sandbox payment and live ads, read the browser-console violation messages, extend the allow-list if needed, then rename the header to `Content-Security-Policy`. If you change the inline analytics script, update its hash (a unit test fails when it drifts).
+## 8. Content-Security-Policy (enforced)
+`vercel.json` now sends an enforced `Content-Security-Policy` for the app and a separate, sandboxed policy for `/ad-frame.html`. The app policy stays strict: no `unsafe-inline`/`unsafe-eval` in `script-src`; the analytics script is allowed by hash. The ad frame allows `https:`, `'unsafe-inline'` and `'unsafe-eval'` because Adsterra's snippet and creatives require them; it runs without same-origin, so it cannot read the site's session.
+Live pages (home, create, premium, ready-to-share, greeting, animations, about) were checked with the enforced policy: 0 violations, and the live ad frame loads bicea.org creatives. The signed-in Cashfree checkout was not exercised; if it ever violates, revert the app header to `Content-Security-Policy-Report-Only`. If you change the inline analytics script, update its hash (a unit test fails when it drifts).
 
 ## 9. Backend changes
 `GET /api/greeting/:id` no longer returns `password`, `password_hash` or `user_id`, refuses protected greetings, and no longer deletes expired greetings on read. `POST /api/greeting/create` returns 410 (it wrote to the database with no authentication). Delete both files once your logs show no external callers.

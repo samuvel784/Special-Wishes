@@ -1,6 +1,7 @@
 """Exercises the app with the Content-Security-Policy ENFORCED (tests/csp/serve.mjs) and fails on any violation.
+Both policies now ship enforced in vercel.json.
 Backend/provider are mocked (see harness.py), so this proves the policy fits the app's OWN resources and the
-mock-provider ad flow. It cannot prove what live Adsterra/Cashfree load at runtime: observe those in Report-Only first."""
+mock-provider ad flow. It cannot prove what live Adsterra/Cashfree load at runtime."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from harness import *
@@ -47,7 +48,7 @@ with sync_playwright() as p:
     def create():
         m = Mock(tokens=500); c, pg = new_page(b, m); pg.goto(BASE + "/?occasion=birthday"); pg.wait_for_selector("#recipientName", timeout=20000); pg.wait_for_timeout(3000)
         frames = ad_frames(pg)
-        R.check("ads still render under the enforced CSP (own key in each frame)", [(w, h) for w, h, _ in frames] == [(160, 600), (300, 250)] and all(k for _, _, k in frames), str(frames))
+        R.check("ads still render under the enforced CSP (own key in each frame)", [(w, h) for w, h, _ in frames] == [(160, 600), (300, 250), (320, 50)] and all(k for _, _, k in frames), str(frames))
         c.close()
     flow("create form + ads", create)
 
