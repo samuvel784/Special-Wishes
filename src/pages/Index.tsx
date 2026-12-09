@@ -6,6 +6,7 @@ import { Heart, Sparkles, Gift, ArrowRight, Coins, LayoutDashboard, Mail, Wand2 
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
 import CreateGreetingForm from "@/components/CreateGreetingForm";
+import { AdRailsLayout, MobileAdBanner } from "@/components/ads/AdLayouts";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { mainOccasions, moreOccasions, occasions, Occasion } from "@/types/greeting";
 import { applyPageMeta } from "@/lib/pageMeta";
@@ -69,7 +70,7 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 overflow-x-clip">
       
       {/* Decorative background elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
@@ -230,8 +231,11 @@ const Index = () => {
         </div>
       </div>
 
+      <AdRailsLayout stickyTopClass="top-24">
+
       {/* Hero Section */}
       <section className="relative pt-24 sm:pt-28 pb-8 sm:pb-10 px-3 sm:px-4">
+        <MobileAdBanner className="mb-4" />
         <div className="max-w-4xl mx-auto text-center">
           <div className="flex justify-center mb-6 sm:mb-8 animate-scale-in">
             <div className="relative">
@@ -365,6 +369,8 @@ const Index = () => {
           </div>
         </div>
       </section>
+
+      </AdRailsLayout>
 
       {/* Footer */}
       <footer className="bg-background border-t border-border px-4 py-10">

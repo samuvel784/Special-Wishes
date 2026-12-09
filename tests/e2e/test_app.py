@@ -615,7 +615,10 @@ def phase3_tests(browser):
     ctx, pg, errs = ctx_page(browser, m)
     pg.goto(BASE + "/premium")
     pg.wait_for_timeout(3500)
-    R.check("no active plans in the database -> no 'Creation Plans' section (nothing invented)", pg.locator("[data-testid=creation-plans]").count() == 0)
+    R.check("with no paid plans the section still shows the free plan and no paid cards",
+            pg.locator("[data-testid=creation-plans]").count() == 1
+            and "Free Plan" in pg.locator("[data-testid=creation-plans]").inner_text()
+            and pg.locator("[data-plan-card]").count() == 0)
     ctx.close()
 
     plan = {"id": "plan-uuid-1", "name": "Test Plan", "description": "For testing", "price_inr": 99, "duration_days": 30, "daily_creations": 2, "monthly_creations": 3, "ad_free_days": 7}
@@ -624,9 +627,11 @@ def phase3_tests(browser):
     pg.goto(BASE + "/premium")
     pg.wait_for_selector("[data-testid=creation-plans]", timeout=20000)
     txt = pg.locator("[data-plan-card]").inner_text()
-    R.check("active plan shows price, duration, daily and monthly limits, ad-free days, and that it does not auto-renew",
-            all(x in txt for x in ("₹99", "30 days", "2 greetings per day", "3 greetings per 30-day period", "7 days ad-free", "Does not renew automatically")), txt[:200])
-    R.check("plans copy promises tokens are never converted or expired", "never convert or expire" in pg.locator("[data-testid=creation-plans]").inner_text())
+    R.check("active paid plan shows price, duration, daily plus free allowance, monthly limit and ad-free days",
+            all(x in txt for x in ("₹99", "30 days", "3 greetings per day", "Includes your free 1 greeting every day", "3 greetings in 30 days", "7 days completely ad-free")), txt[:200])
+    R.check("free plan is listed first and paid plans say existing tokens keep working",
+            "Free Plan" in pg.locator("[data-testid=creation-plans]").inner_text()
+            and "Existing tokens keep working" in txt)
     pg.on("dialog", lambda d: d.dismiss())
     pg.get_by_role("button", name="Buy Test Plan").click()
     pg.wait_for_timeout(1500)

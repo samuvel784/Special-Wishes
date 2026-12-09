@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OccasionCard from "@/components/OccasionCard";
+import { AdRailsLayout, MobileAdBanner } from "@/components/ads/AdLayouts";
 import { mainOccasions, moreOccasions, Occasion } from "@/types/greeting";
 import type { User } from "@supabase/supabase-js";
 import { applyPageMeta } from "@/lib/pageMeta";
@@ -84,7 +85,9 @@ const MoreOccasions = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-6xl mx-auto px-4 py-8">
+      <AdRailsLayout stickyTopClass="top-20">
+      <div className="mx-auto max-w-6xl px-4 py-8">
+        <MobileAdBanner className="mb-4" />
         {/* All Occasions Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {allOccasions.map((occasion, index) => (
@@ -110,6 +113,7 @@ const MoreOccasions = () => {
           </Button>
         </div>
       </div>
+      </AdRailsLayout>
 
       {/* Auth Popup */}
       {showAuthPopup && (

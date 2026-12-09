@@ -6,24 +6,43 @@ import { AdSlot } from './AdSlot';
 import { useAdFree } from './ad-free-context';
 
 /**
- * Desktop: [300x250 | page content | 160x600]. Static (not sticky/floating), outside the content column,
- * so ads can never overlap the greeting, its images, animations or music controls.
+ * Desktop: [300x250 | page content | 160x600]. The rails stick to the top of the viewport while the
+ * page scrolls, so the sides stay covered all the way to the bottom without overlapping the content.
+ * One Adsterra unit per side (the same key is never loaded twice on a page).
  * Below 1200px the rails are not rendered at all (the content just fills the width).
  * The content wrapper keeps the same position in the tree at every size so resizing never remounts the page.
+ *
+ * `stickyTopClass` lets pages with a fixed/sticky header push the rails below it.
  */
-export function AdRailsLayout({ children, className }: { children: ReactNode; className?: string }) {
+export function AdRailsLayout({
+  children,
+  className,
+  stickyTopClass = 'top-6',
+}: {
+  children: ReactNode;
+  className?: string;
+  stickyTopClass?: string;
+}) {
   const isDesktop = useMediaQuery(DESKTOP_RAILS_QUERY);
   const { status } = useAdFree();
   const rails = isDesktop && status !== 'active';
 
   return (
     <div className={cn('w-full', rails && 'grid grid-cols-[300px_minmax(0,1fr)_160px] gap-6 px-4', className)}>
-      <aside aria-label="Advertisement, left" className={cn('relative z-[60] justify-center pt-6', rails ? 'flex' : 'hidden')}>
-        {rails && <AdSlot unitId="desktopLeft300x250" />}
+      <aside aria-label="Advertisement, left" className={cn('relative z-30 justify-center pt-6', rails ? 'flex' : 'hidden')}>
+        {rails && (
+          <div className={cn('sticky self-start', stickyTopClass)}>
+            <AdSlot unitId="desktopLeft300x250" />
+          </div>
+        )}
       </aside>
       <div className="min-w-0">{children}</div>
-      <aside aria-label="Advertisement, right" className={cn('relative z-[60] justify-center pt-6', rails ? 'flex' : 'hidden')}>
-        {rails && <AdSlot unitId="desktopRight160x600" />}
+      <aside aria-label="Advertisement, right" className={cn('relative z-30 justify-center pt-6', rails ? 'flex' : 'hidden')}>
+        {rails && (
+          <div className={cn('sticky self-start', stickyTopClass)}>
+            <AdSlot unitId="desktopRight160x600" />
+          </div>
+        )}
       </aside>
     </div>
   );

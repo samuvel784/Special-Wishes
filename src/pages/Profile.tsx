@@ -5,6 +5,7 @@ import { User as SupabaseUser } from "@supabase/supabase-js";
 import { ArrowLeft, User, LogOut, Coins, Sparkles, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AdFreeSection } from "@/components/ads/AdFreeSection";
+import { AdRailsLayout, MobileAdBanner } from "@/components/ads/AdLayouts";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -73,7 +74,9 @@ const Profile = () => {
       </div>
 
       {/* Content */}
-      <div className="max-w-md mx-auto px-4 py-8">
+      <AdRailsLayout stickyTopClass="top-20">
+      <div className="mx-auto max-w-md px-4 py-8">
+        <MobileAdBanner className="mb-4" />
         {/* Profile Card */}
         <div className="bg-white/80 dark:bg-slate-900/70 backdrop-blur-xl rounded-2xl p-6 border border-rose-100 dark:border-white/10 shadow-lg">
           {/* Avatar */}
@@ -155,6 +158,7 @@ const Profile = () => {
           </Button>
         </div>
       </div>
+      </AdRailsLayout>
     </div>
   );
 };

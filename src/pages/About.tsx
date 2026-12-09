@@ -13,7 +13,7 @@ const About = () => {
   }, []);
 
   return (
-    <PageLayout>
+    <PageLayout withAds>
       {/* About Developer */}
       <section className="relative px-3 sm:px-4 pb-24 sm:pb-28">
         <AboutDeveloper />

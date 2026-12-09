@@ -81,10 +81,14 @@ INSERT INTO public.plans (slug, name, description, price_inr, duration_days, dai
 VALUES ('<slug>', '<name>', '<text>', <INR>, <days>, <per day>, <per 30 days>, <ad-free days or 0>, true);
 ```
 The Premium page then shows it automatically and Cashfree checkout uses the price from this table (the browser only sends the plan id). On verified payment the plan is granted exactly once; ad-free days from a plan feed the same ad-free entitlement the token pass uses. Plans do NOT auto-renew. Test with `CASHFREE_ENV=sandbox` before going live.
+
+The plan cards always show a **Free Plan** card first (1 free greeting/day, UI only, no database row). Paid cards display `daily_creations + 1` because the free daily greeting is still used first and remains a separate benefit, and every paid card says so explicitly. Plan and token cards share the same `repeat(auto-fit,minmax(280px,1fr))` grid and card structure.
 Free allowance or token price can be changed with: `UPDATE public.app_settings SET int_value = <n> WHERE key IN ('free_daily_creations','greeting_create_cost');`
 
 ## 13. Ads (decided by the owner)
 The viewer's OWN ad-free entitlement (bought with tokens, or included in a plan) controls ads everywhere, including public greeting pages. A greeting creator's entitlement never changes what recipients see.
+
+Desktop side rails are sticky (one 300x250 on the left, one 160x600 on the right), so the sides stay covered while the page scrolls to the bottom. They render only at >=1200px and never load the same Adsterra unit twice on a page. Public pages get the rails plus one 320x50 mobile banner; the Premium page, payment/thank-you screens and auth pages show no ads. The create form keeps its single mid-form 320x50 unit instead of a second mobile banner. `PageLayout` exposes a `withAds` opt-in, so a new page is ad-free unless it asks for ads.
 
 ## 14. Not done in this phase
 Premium templates / premium animations as plan perks (nothing is gated yet, so no plan promises them), pricing research and cost modelling, gifting, referral rewards, and an admin UI for the library/plans (managed with SQL / the JSON content file below).

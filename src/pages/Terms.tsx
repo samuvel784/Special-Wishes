@@ -13,7 +13,7 @@ const Terms = () => {
   }, []);
 
   return (
-    <PageLayout>
+    <PageLayout withAds>
       <section className="relative px-3 sm:px-4 pb-24 sm:pb-28">
         <TermsSection />
       </section>

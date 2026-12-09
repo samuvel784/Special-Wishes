@@ -2,14 +2,17 @@ import { ReactNode } from "react";
 import { Heart, ChevronLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AdRailsLayout, MobileAdBanner } from "@/components/ads/AdLayouts";
 
 type PageLayoutProps = {
   children: ReactNode;
+  /** Public informational pages opt in. Premium and any payment screen must leave this off. */
+  withAds?: boolean;
 };
 
-const PageLayout = ({ children }: PageLayoutProps) => {
+const PageLayout = ({ children, withAds = false }: PageLayoutProps) => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 overflow-hidden">
+    <div className="min-h-screen bg-gradient-to-br from-background via-cream to-champagne/30 overflow-x-clip">
       {/* Decorative background */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute top-20 left-10 text-6xl opacity-10 animate-float">💌</div>
@@ -36,7 +39,12 @@ const PageLayout = ({ children }: PageLayoutProps) => {
 
       {/* Page Content */}
       <main className="relative z-10">
-        {children}
+        {withAds ? (
+          <AdRailsLayout>
+            <MobileAdBanner />
+            {children}
+          </AdRailsLayout>
+        ) : children}
       </main>
 
       {/* Website Footer */}

@@ -5,6 +5,7 @@ import { AnimationGallery } from '@/components/animations/AnimationGallery';
 import { ANIMATIONS, getPreferredAnimation, setPreferredAnimation } from '@/components/animations/animationRegistry';
 import type { AnimationId } from '@/components/animations/animationTypes';
 import { applyPageMeta } from '@/lib/pageMeta';
+import { AdRailsLayout, MobileAdBanner } from '@/components/ads/AdLayouts';
 
 /** Permanent Animation Gallery. Previews are display-only; "Select" just remembers a default for your next greeting. */
 const Animations = () => {
@@ -34,7 +35,9 @@ const Animations = () => {
           <h1 className="font-display text-xl font-bold sm:text-2xl">Animation Gallery</h1>
         </div>
       </header>
+      <AdRailsLayout stickyTopClass="top-20">
       <main className="mx-auto max-w-6xl px-4 py-8">
+        <MobileAdBanner className="mb-4" />
         <div className="mb-6 max-w-2xl">
           <p className="text-muted-foreground">
             Pick the celebration your recipient will see. Preview any animation with sample content; previews are free and never save anything.
@@ -52,6 +55,7 @@ const Animations = () => {
           </Link>
         </div>
       </main>
+      </AdRailsLayout>
     </div>
   );
 };
