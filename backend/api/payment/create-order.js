@@ -3,6 +3,11 @@ import { supabase as defaultSupabase } from "../../services/supabaseClient.js";
 import { setCors, parseJsonBody, getAuthedUser } from "../../lib/http.js";
 import { cashfreeBase, cashfreeHeaders, tokensForAmount } from "../../lib/cashfree.js";
 
+// A signed-in user may create at most this many payment orders in the window. Checkout is a
+// deliberate action; anything above this is retry loops or card-testing/abuse.
+const PAYMENT_WINDOW_MS = 10 * 60 * 1000;
+const PAYMENT_MAX_PER_WINDOW = 5;
+
 /**
  * Creates a Cashfree order for the AUTHENTICATED user and records it as pending, bound to that user.
  * Request/response shape is unchanged: { amount, customerName, customerEmail, customerPhone }
@@ -18,6 +23,22 @@ export function createOrderHandler({ supabase = defaultSupabase, fetchImpl = fet
     try {
       const user = await getAuthedUser(req, supabase);
       if (!user) return res.status(401).json({ success: false, message: "Authentication required" });
+
+      // Rate limit per account, stored in the database so it works across serverless instances.
+      // On a query error we continue: the order insert below still needs the database, so a real
+      // outage fails there anyway, and we do not want a transient read error to block checkout.
+      const since = new Date(Date.now() - PAYMENT_WINDOW_MS).toISOString();
+      const { count, error: rateLimitError } = await supabase
+        .from("payments")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id)
+        .gte("created_at", since);
+      if (!rateLimitError && typeof count === "number" && count >= PAYMENT_MAX_PER_WINDOW) {
+        return res.status(429).json({
+          success: false,
+          message: "Too many payment attempts. Please wait a few minutes and try again.",
+        });
+      }
 
       const { amount, customerName, customerPhone, planId } = parseJsonBody(req);
 

@@ -14,13 +14,19 @@ const { verifyWebhookSignature, tokensForAmount } = await import("../../backend/
 const ENV = { CASHFREE_APP_ID: "app", CASHFREE_SECRET_KEY: "test-secret", FRONTEND_URL: "https://x.test" };
 const USERS = { "tok-alice": { id: "u-alice", email: "alice@x.dev" }, "tok-bob": { id: "u-bob", email: "bob@x.dev" } };
 
-function fakeSupabase({ payments = {}, plans = {}, rpcResult = { credited: true, balance: 110 }, grantResult = { granted: true, plan: 'Test Plan', expires_at: '2099-01-01' } } = {}) {
+function fakeSupabase({ payments = {}, plans = {}, rpcResult = { credited: true, balance: 110 }, grantResult = { granted: true, plan: 'Test Plan', expires_at: '2099-01-01' }, recentOrders = 0 } = {}) {
   const calls = { rpc: [], inserts: [] };
   return {
     calls,
     auth: { getUser: async (t) => (USERS[t] ? { data: { user: USERS[t] }, error: null } : { data: { user: null }, error: { message: "bad" } }) },
     from: (table) => ({
-      select: () => ({ eq: (_c, id) => ({ maybeSingle: async () => ({ data: (table === 'plans' ? plans : payments)[id] ?? null }) }) }),
+      select: (_columns, options) => ({
+        eq: (_column, id) => ({
+          maybeSingle: async () => ({ data: (table === 'plans' ? plans : payments)[id] ?? null }),
+          // The rate-limit query is a head count of this user's recent orders.
+          gte: async () => ({ count: table === 'payments' && options?.head ? recentOrders : 0, error: null }),
+        }),
+      }),
       insert: async (row) => { calls.inserts.push(row); return { error: null }; },
     }),
     rpc: async (name, args) => { calls.rpc.push({ name, args }); return { data: name === 'grant_plan_for_order' ? grantResult : rpcResult, error: null }; },
@@ -60,6 +66,16 @@ test("create-order: records a pending order bound to the token's user, with an u
   assert.equal(sb.calls.inserts[0].tokens_purchased, 110);
   assert.match(sb.calls.inserts[0].order_id, /^order_[0-9a-f]{24}$/);
   assert.equal(sent.customer_details.customer_email, "alice@x.dev");
+});
+
+test("create-order: rejects a user who has created too many orders in the window", async () => {
+  const sb = fakeSupabase({ recentOrders: 5 }); const res = mockRes();
+  let fetched = false;
+  const f = async () => { fetched = true; return { ok: true, status: 200, json: async () => ({}) }; };
+  await createOrderHandler({ supabase: sb, env: ENV, fetchImpl: f })(req("tok-alice", { amount: 5, customerPhone: "1" }), res);
+  assert.equal(res.code, 429);
+  assert.equal(sb.calls.inserts.length, 0);
+  assert.equal(fetched, false);
 });
 
 test("create-order: rejects non-positive / absurd amounts", async () => {

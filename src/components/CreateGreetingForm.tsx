@@ -329,7 +329,8 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         // Upload new images if any
         const uploadedImageUrls: string[] = [...existingImages];
         for (const file of images) {
-          const filePath = `${greetingId}/${crypto.randomUUID()}-${file.name}`;
+          // The storage policy only allows writes under <auth.uid()>/..., so use the signed-in user's id.
+          const filePath = `${user.id}/${greetingId}/${crypto.randomUUID()}-${file.name}`;
           const { error } = await supabase.storage.from("greeting-images").upload(filePath, file);
           if (error) throw error;
           editUploads.push({ bucket: "greeting-images", path: filePath });
@@ -340,7 +341,7 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         // Upload new music if any
         let musicUrl = existingMusicUrl;
         if (musicFile) {
-          const musicPath = `${greetingId}/${crypto.randomUUID()}-${musicFile.name}`;
+          const musicPath = `${user.id}/${greetingId}/${crypto.randomUUID()}-${musicFile.name}`;
           const { error } = await supabase.storage.from("greeting-music").upload(musicPath, musicFile);
           if (error) throw error;
           editUploads.push({ bucket: "greeting-music", path: musicPath });
@@ -417,7 +418,8 @@ const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
           : window.location.origin;
 
       // ===== UPLOAD MEDIA (nothing is charged yet) =====
-      const uploadFolder = generateShortCode();
+      // Media lives under <auth.uid()>/... so the storage policy can prove ownership.
+      const uploadFolder = `${user.id}/${generateShortCode()}`;
       const uploaded: { bucket: string; path: string }[] = [];
       const cleanupUploads = async () => {
         // Best effort: do not leave orphaned files behind when the save fails.
