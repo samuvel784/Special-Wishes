@@ -1,11 +1,10 @@
 import PageLayout from "@/components/PageLayout";
 import { CreationPlansSection } from "@/components/CreationPlansSection";
-import { Check, Coins, Sparkles } from "lucide-react";
+import { TokenPacksSection } from "@/components/premium/TokenPacksSection";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from '@/lib/supabaseClient';
 import { applyPageMeta } from '@/lib/pageMeta';
-import { greetingsForTokens, tokensForAmount, TOKENS_PER_GREETING } from '@/lib/tokenPricing';
 import type { User } from '@supabase/supabase-js';
 import { toast } from 'sonner';
 
@@ -144,79 +143,6 @@ const Premium = () => {
       setLoading(null);
     }
   };
-
-  // ─── TOKEN PACKS ──────────────────────────────────────────────────────────
-  // One-time token top-ups. Token counts are DERIVED from the server's own pricing rule
-  // (src/lib/tokenPricing.ts mirrors backend/lib/cashfree.js), so the card can never promise a
-  // different balance than the payment actually credits. Insertion order says "Subscription
-  // Method", which was wrong: these are one-time purchases.
-  const tokenPacks = [
-    {
-      id: "starter",
-      name: "Starter Pack",
-      price: 5,
-      description: "A small top-up for a single greeting",
-      isPopular: false,
-      accent: "#f43f5e",
-      accentSoft: "rgba(244,63,94,0.12)",
-      buttonShadow: "rgba(244,63,94,0.35)",
-      gradient: "linear-gradient(135deg, #e11d48, #e7e7e7c7)",
-      barGradient: "linear-gradient(90deg, #e11d48, #f43f5e, #fb7185)",
-    },
-    {
-      id: "pro",
-      name: "Pro Pack",
-      price: 20,
-      description: "A little extra for a few celebrations",
-      isPopular: true,
-      accent: "#a855f7",
-      accentSoft: "rgba(168,85,247,0.12)",
-      buttonShadow: "rgba(168,85,247,0.4)",
-      gradient: "linear-gradient(135deg, #7c3aed, #e7e7e7c7)",
-      barGradient: "linear-gradient(90deg, #7c3aed, #a855f7, #c084fc)",
-    },
-    {
-      id: "premium",
-      name: "Premium Pack",
-      price: 100,
-      description: "For a busy year of celebrations",
-      isPopular: false,
-      accent: "#d414df",
-      accentSoft: "rgba(179, 29, 137, 0.41)",
-      buttonShadow: "rgba(255, 0, 242, 0.31)",
-      gradient: "linear-gradient(135deg, #fc08f4, #e7e7e7a9)",
-      barGradient: "linear-gradient(90deg, #db2398, #bd3aa7, #b90a84)",
-    },
-    {
-      id: "elite",
-      name: "Elite Pack",
-      price: 200,
-      description: "A large top-up for regular senders",
-      isPopular: false,
-      accent: "#0ea5e9",
-      accentSoft: "rgba(14,165,233,0.12)",
-      buttonShadow: "rgba(14,165,233,0.35)",
-      gradient: "linear-gradient(135deg, #0284c7, #e7e7e7c7)",
-      barGradient: "linear-gradient(90deg, #0284c7, #0ea5e9, #38bdf8)",
-    },
-  ].map((pack) => {
-    const tokens = tokensForAmount(pack.price);
-    const greetingCount = greetingsForTokens(tokens);
-    return {
-      ...pack,
-      tokens,
-      greetingCount,
-      badge: `${greetingCount} ${greetingCount === 1 ? 'Greeting' : 'Greetings'}`,
-      features: [
-        `Up to ${greetingCount} animated greetings`,
-        '2D envelope animations',
-        'Background music & slideshow',
-        'Mobile & desktop optimised',
-        'Secure cloud storage',
-        'Shareable link',
-      ],
-    };
-  });
 
   return (
     <PageLayout>
@@ -474,19 +400,6 @@ const Premium = () => {
           {/* Header */}
           <div style={{ textAlign: 'center', marginBottom: '56px' }}>
 
-            {/* Eyebrow badge */}
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: '8px',
-              background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.14)',
-              borderRadius: '99px', padding: '7px 18px', marginBottom: '24px',
-              backdropFilter: 'blur(12px)',
-            }}>
-              <Sparkles style={{ width: 15, height: 15, color: '#fbbf24' }} />
-              <span style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.82rem', fontWeight: 500, letterSpacing: '.06em' }}>
-                TOKEN-BASED SYSTEM
-              </span>
-            </div>
-
             {/* Title */}
             <h1 style={{
               fontFamily: "'DM Serif Display', serif",
@@ -531,139 +444,7 @@ const Premium = () => {
 
           <CreationPlansSection onBuy={(id) => handleActivatePlan(0, id, id)} loadingId={loading} />
 
-          {/* ── Token top-ups heading ───────────────────────────────── */}
-          <div style={{ textAlign: 'center', margin: '8px 0 28px' }}>
-            <h2 style={{
-              fontFamily: "'DM Serif Display', serif",
-              color: '#fff',
-              fontSize: '1.7rem',
-              fontWeight: 400,
-              margin: '0 0 6px',
-            }}>
-              Token Top-ups
-            </h2>
-            <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.9rem', margin: 0 }}>
-              Prefer pay-as-you-go? Buy tokens once — they never expire and work with every plan.
-            </p>
-          </div>
-
-          {/* ── Cards grid ──────────────────────────────────────────── */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))',
-            gap: '28px',
-            alignItems: 'start',
-          }}>
-            {tokenPacks.map(plan => (
-              <div
-                key={plan.id}
-                className={`prem-card${plan.isPopular ? ' popular' : ''}`}
-                style={{
-                  '--card-accent': plan.accent,
-                  '--card-shadow': `${plan.accentSoft.replace('0.12', '0.35')}`,
-                } as React.CSSProperties}
-              >
-                {/* Shimmer layer */}
-                <div className="shimmer-layer" />
-
-                {/* Top accent bar */}
-                <div className="accent-bar" style={{
-                  background: plan.barGradient,
-                }} />
-
-                {/* Popular badge */}
-                {plan.isPopular && (
-                  <div className="popular-badge">
-                    <Sparkles style={{ width: 15, height: 28 }} />
-                    MOST POPULAR
-                  </div>
-                )}
-
-                {/* Corner badge */}
-                {!plan.isPopular && <div className="corner-badge">{plan.badge}</div>}
-
-                {/* ── Card body ──────────────────────────────────────── */}
-                <div style={{ padding: plan.isPopular ? '52px 28px 28px' : '32px 28px 28px' }}>
-
-                  {/* Plan name */}
-                  <h3 style={{
-                    fontFamily: "'DM Serif Display', serif",
-                    color: '#fff',
-                    fontSize: '1.45rem',
-                    fontWeight: 400,
-                    margin: '0 0 6px',
-                  }}>
-                    {plan.name}
-                  </h3>
-                  <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.85rem', margin: '0 0 22px' }}>
-                    {plan.description}
-                  </p>
-
-                  {/* Price */}
-                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', marginBottom: '6px' }}>
-                    <span style={{ fontFamily: "'DM Serif Display',serif", fontSize: '3.6rem', color: '#fff', lineHeight: 1 }}>
-                      ₹{plan.price}
-                    </span>
-                  </div>
-                  <p style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.78rem', marginBottom: '24px', letterSpacing: '.04em' }}>
-                    One-time purchase · no auto-renewal
-                  </p>
-
-                  <div className="prem-divider" />
-
-                  {/* Token pill */}
-                  <div className="token-pill">
-                    <Coins style={{ width: 26, height: 26, color: '#fb5624', flexShrink: 0 }} fill="currentColor" />
-                    <div>
-                      <div style={{ color: '#fff', fontWeight: 800, fontSize: '1.4rem', lineHeight: 1 }}>
-                        {plan.tokens} Tokens
-                      </div>
-                      <div style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.75rem', marginTop: '3px' }}>
-                        About {plan.greetingCount} greeting{plan.greetingCount === 1 ? '' : 's'} at {TOKENS_PER_GREETING} tokens each
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Features */}
-                  <ul style={{ listStyle: 'none', margin: '0 0 26px', padding: 0, display: 'flex', flexDirection: 'column', gap: '11px' }}>
-                    {plan.features.map((f, i) => (
-                      <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '11px' }}>
-                        <div className="check-dot" style={{ background: plan.accentSoft, border: `1px solid ${plan.accent}40` }}>
-                          <Check style={{ width: 11, height: 11, color: plan.accent }} />
-                        </div>
-                        <span style={{ color: 'rgba(255,255,255,0.78)', fontSize: '.88rem', lineHeight: 1.4 }}>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* ✅ BUY BUTTON */}
-                  <button
-                    className="buy-btn"
-                    onClick={() => handleActivatePlan(plan.price, plan.id)}
-                    disabled={loading !== null}
-                    style={{
-                      background: plan.gradient,
-                      boxShadow: `0 8px 28px ${plan.buttonShadow}`,
-                    }}
-                  >
-                    <div className="btn-shimmer" />
-                    <span style={{ position: 'relative', zIndex: 1 }}>
-                      {loading === plan.id
-                        ? <><span className="loader" />Processing...</>
-                        : `Buy Now · ₹${plan.price}`}
-                    </span>
-                  </button>
-
-                  <p style={{
-                    textAlign: 'center', color: 'rgba(255,255,255,0.78)',
-                    fontSize: '.72rem', marginTop: '12px', lineHeight: 1.5,
-                  }}>
-                    Secure payment via Cashfree · Tokens added instantly
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <TokenPacksSection onBuy={(price, id) => handleActivatePlan(price, id)} loadingId={loading} />
 
           {/* Footer note */}
           <p style={{

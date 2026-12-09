@@ -633,6 +633,9 @@ def phase3_tests(browser):
             "Free Plan" in pg.locator("[data-testid=creation-plans]").inner_text()
             and "Existing tokens keep working" in txt)
     pg.on("dialog", lambda d: d.dismiss())
+    # The free plan is the centred slide; paid plans sit blurred on the side until the carousel moves.
+    pg.get_by_role("button", name="Next plan").click()
+    pg.wait_for_timeout(700)
     pg.get_by_role("button", name="Buy Test Plan").click()
     pg.wait_for_timeout(1500)
     calls = [c for c in m.api_calls if c[0].endswith("/create-order")]

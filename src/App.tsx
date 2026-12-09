@@ -102,7 +102,7 @@ const App = () => {
   return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="system"
+      defaultTheme="light"
       enableSystem
       disableTransitionOnChange
       storageKey="sw-theme"

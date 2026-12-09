@@ -95,7 +95,7 @@ export function AnimationSection({ animationId, setAnimationId, extras, setExtra
         selectedId={animationId}
         onSelect={setAnimationId}
         occasion={currentOccasion?.id ?? null}
-        initialLimit={1}
+        initialLimit={2}
         className="sm:grid-cols-2 xl:grid-cols-2"
       />
 
